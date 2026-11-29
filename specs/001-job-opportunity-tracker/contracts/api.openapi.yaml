@@ -382,6 +382,101 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
 
+  # Accepting an offer, the win (feature 015).
+  /accepted:
+    get:
+      summary: The accepted opportunities, newest acceptance first, and the search recap
+      description: >
+        Read with one paged Scan of the owner's items. acceptedAt is the date of each one's
+        latest stage change to Accepted; startDate is its offer's, when it has one.
+      responses:
+        '200':
+          description: The accepted list (empty when nothing is accepted) and the recap
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Accepted' }
+
+  /opportunities/{id}/celebrations:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    post:
+      summary: Count one play of an accepted opportunity's celebration
+      description: >
+        No body. Adds 1 to celebrationCount in one atomic update, so plays at once all count,
+        and removes celebrationPending. Any number of calls; nothing else changes.
+      responses:
+        '200':
+          description: The opportunity with its new count
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Opportunity' }
+        '404':
+          description: '"Opportunity not found"'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: 'NOT_ACCEPTED: "Only an accepted opportunity has a celebration."'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /opportunities/{id}/wrap-up:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    patch:
+      summary: Replace the wrap-up checklist's start-date items, at the version read
+      description: >
+        Only while the opportunity is Accepted; the items are kept when it leaves. An item whose
+        tick changes is marked doneVia CLAUDE through Claude and unmarked in the web app; one
+        whose tick doesn't change keeps its mark.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items, expectedVersion]
+              additionalProperties: false
+              properties:
+                items:
+                  type: array
+                  maxItems: 20
+                  items:
+                    type: object
+                    required: [id, name, done]
+                    additionalProperties: false
+                    properties:
+                      id: { type: string, pattern: '^[A-Za-z0-9_-]{1,100}$' }
+                      name: { type: string, minLength: 1, maxLength: 100, description: Trimmed }
+                      done: { type: boolean }
+                expectedVersion: { type: integer, minimum: 0, description: 0 before the first save }
+      responses:
+        '200':
+          description: The opportunity, its wrapUp at the new version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Opportunity' }
+        '400':
+          description: >
+            "You can have at most 20 items", "Name the item", "Must be 100 characters or
+            fewer", or "Each item needs its own id"
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: '"Opportunity not found"'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: >
+            NOT_ACCEPTED "Only an accepted opportunity has a wrap-up checklist.", or CONFLICT
+            "The checklist changed since you loaded it. Reload and try again."
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
   # Networking leads (feature 010): a name, an email and a phone, nothing else.
   /leads:
     get:
@@ -414,7 +509,9 @@ paths:
     parameters:
       - { name: id, in: path, required: true, schema: { type: string } }
     patch:
-      summary: Change a lead's name, email or phone (null or blank clears email or phone)
+      summary: >
+        Change a lead's name, email or phone (null or blank clears email or phone), or whether
+        they've been thanked (feature 015)
       requestBody:
         required: true
         content:
@@ -646,6 +743,34 @@ components:
                 Feature 013. Present whenever offer is: a detail's name, or custom:<fieldId>, to
                 the owner's score, 0 (not offered) to 5 (best).
               additionalProperties: { type: integer, minimum: 0, maximum: 5 }
+            celebrationPending:
+              type: boolean
+              enum: [true]
+              description: >
+                Feature 015. Set by a stage change to Accepted, removed by one away from it or by
+                the first play of its celebration.
+            celebrationCount:
+              type: integer
+              minimum: 0
+              description: Feature 015. How many times its celebration has played; missing means 0.
+            wrapUp:
+              type: object
+              required: [items, version]
+              description: >
+                Feature 015. The start-date items; missing means the three standard ones
+                (offer-letter, background-check, notice), none done, at version 0.
+              properties:
+                items:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, name, done]
+                    properties:
+                      id: { type: string }
+                      name: { type: string }
+                      done: { type: boolean }
+                      doneVia: { type: string, enum: [CLAUDE] }
+                version: { type: integer, minimum: 0 }
 
     StageChange:
       type: object
@@ -843,6 +968,9 @@ components:
         name: { type: string, minLength: 1, maxLength: 200 }
         email: { type: [string, 'null'], format: email }
         phone: { type: [string, 'null'], maxLength: 50 }
+        thanked:
+          type: boolean
+          description: Feature 015. true records when (and whether through Claude); false removes it
 
     Lead:
       allOf:
@@ -853,6 +981,50 @@ components:
             id: { type: string }
             createdAt: { type: string, format: date-time }
             updatedAt: { type: string, format: date-time }
+            thanked:
+              type: object
+              required: [at]
+              description: Feature 015. When the owner marked them thanked
+              properties:
+                at: { type: string, format: date-time }
+                via: { type: string, enum: [CLAUDE] }
+
+    Accepted:
+      type: object
+      required: [accepted, recap]
+      properties:
+        accepted:
+          type: array
+          items:
+            type: object
+            required: [id, company, title, acceptedAt]
+            properties:
+              id: { type: string }
+              company: { type: string }
+              title: { type: string }
+              acceptedAt: { type: string, format: date-time }
+              startDate: { type: string, format: date }
+        recap:
+          type: object
+          required: [opportunities, applications, interviewsHeld, offers, leads]
+          properties:
+            firstCreatedAt: { type: string, format: date-time, description: Missing with no opportunities }
+            opportunities: { type: integer }
+            applications:
+              type: integer
+              description: Opportunities whose history reached Applied or any later stage
+            interviewsHeld: { type: integer }
+            offers: { type: integer }
+            leads:
+              type: array
+              description: The leads any opportunity came through, once each, by name
+              items:
+                type: object
+                required: [id, name, thanked]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  thanked: { type: boolean }
 
     LeadWithOpportunities:
       allOf:

@@ -1,0 +1,107 @@
+/* The trophy card (feature 015): the banner's night sky with a small striped sun, so the job
+   stands apart from the board. Its colours are the banner's, the same in light and dark, and
+   the text stays on the dark part of the sky. */
+
+.card {
+  position: relative;
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  margin: var(--space-4) 0 var(--space-6);
+  padding: var(--space-4) var(--space-6);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--banner-sky), var(--banner-sky-mid));
+  color: var(--banner-text);
+  box-shadow: 0 0 0 2px var(--banner-button);
+}
+
+.card a {
+  color: var(--banner-text);
+}
+
+.card a:focus-visible,
+.again:focus-visible {
+  outline: 3px solid var(--banner-focus);
+  outline-offset: 2px;
+}
+
+.sun {
+  flex: none;
+  width: 4.5rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(#ffe23b, #ff2f7d);
+  mask-image: linear-gradient(
+    #000 0 56%,
+    transparent 56% 61%,
+    #000 61% 71%,
+    transparent 71% 77%,
+    #000 77%
+  );
+}
+
+.body {
+  min-width: 0;
+}
+
+.body p {
+  margin: 0 0 var(--space-1);
+}
+
+.kicker {
+  color: var(--banner-focus);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.heading {
+  margin: 0 0 var(--space-1);
+  font-size: 1.5rem;
+}
+
+.job {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.facts a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}
+
+.again {
+  min-height: var(--touch-target);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--banner-button);
+  color: var(--banner-button-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (max-width: 480px) {
+  .card {
+    padding: var(--space-4);
+  }
+
+  .sun {
+    display: none;
+  }
+}

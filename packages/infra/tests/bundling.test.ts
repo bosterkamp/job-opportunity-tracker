@@ -63,8 +63,10 @@ describe.skipIf(!isMainThread)('Lambda bundles', () => {
     // import function has no table and doesn't use it at all.
     const withTable = bundles.filter((b) => /from\s*"@aws-sdk\/lib-dynamodb"/.test(b.code));
     expect(withTable).toHaveLength(2);
-    // The API's own bundle stays small: the MCP SDK and the HTML parser live elsewhere.
+    // The API's own bundle stays small: the MCP SDK and the HTML parser live elsewhere. About
+    // 450 KB of it is zod and the rest the app's own code (505 KB with feature 015), so 600 KB
+    // leaves room for features while still catching either library being bundled in.
     const api = withTable.find((b) => !b.code.includes('oauth-protected-resource'));
-    expect(api?.size).toBeLessThan(500_000);
+    expect(api?.size).toBeLessThan(600_000);
   }, 180_000);
 });

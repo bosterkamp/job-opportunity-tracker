@@ -1,4 +1,5 @@
 import {
+  AcceptedSchema,
   LeadNoteSchema,
   LeadSchema,
   LeadWithOpportunitiesSchema,
@@ -38,14 +39,19 @@ export const queryKeys = {
   leads: ['leads'] as const,
   // The custom fields every offer shares (feature 013).
   offerFields: ['offerFields'] as const,
+  // The accepted opportunities and the search recap (feature 015). Under the lists' key, so
+  // every change that reloads the lists reloads it too.
+  accepted: ['opportunities', 'accepted'] as const,
 };
 
-export function useOpportunities(status: OpportunityStatus) {
+// `fetch: false` only watches the list another page loaded, without loading it here.
+export function useOpportunities(status: OpportunityStatus, { fetch = true } = {}) {
   const api = useApiClient();
   return useQuery({
     queryKey: queryKeys.list(status),
     queryFn: async () =>
       (await api.request('GET', `/opportunities?status=${status}`, { schema: ListSchema })).items,
+    enabled: fetch,
   });
 }
 
@@ -287,6 +293,32 @@ export function useSaveOfferWeight() {
   );
 }
 
+// The accepted opportunities, newest acceptance first, and the search recap (feature 015).
+export function useAccepted() {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: queryKeys.accepted,
+    queryFn: () => api.request('GET', '/accepted', { schema: AcceptedSchema }),
+  });
+}
+
+// Counts one play of an accepted opportunity's celebration (feature 015). The count shows on
+// its page and the trophy card, so both reload.
+export function useRecordCelebration() {
+  const api = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api.request('POST', `/opportunities/${encodeURIComponent(id)}/celebrations`, {
+        schema: OpportunitySchema,
+      }),
+    onSuccess: async (saved) => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.detail(saved.id) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.lists });
+    },
+  });
+}
+
 // Reads a posting link to fill the add form (feature 002). Nothing is stored.
 export function useImportPosting() {
   const api = useApiClient();
@@ -337,7 +369,11 @@ export function useUpdateLead(id: string) {
   return useMutation({
     mutationFn: (patch: LeadPatch) =>
       api.request('PATCH', `/leads/${encodeURIComponent(id)}`, { body: patch, schema: LeadSchema }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.leads }),
+    // The recap says which leads have been thanked (feature 015).
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.leads });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.accepted });
+    },
   });
 }
 

@@ -3,6 +3,33 @@
 Changes copied over from the private repo, newest first. Each update is a single commit and a
 release.
 
+## v1.3.0 (2026-11-29)
+
+### Added
+
+- **Accepting an offer, the win** (feature 015):
+  - Moving an opportunity to Accepted plays a full-screen "You got the job!" celebration: the
+    synthwave sun and grid with confetti (still, with reduced motion), the company and title,
+    a countdown to the start date, and a recap of the search (how long it took, opportunities
+    tracked, applications, interviews held, offers, and the networking leads who helped).
+  - "Celebrate again" plays it as often as you like. Each play is counted and shows one of 20
+    lines, in a random order with none repeated within 20 plays. An acceptance made through
+    Claude plays once when you next open the app. Screen readers announce it.
+  - The overview leads with a trophy card ("Starting Dec 28, in 29 days", how often it's been
+    celebrated, and the wrap-up's progress) above a board headed "Wrapping up your search". The
+    Archive lists accepted opportunities first.
+  - A wrap-up checklist on the accepted opportunity: close the rest of your search in one step
+    (Declined for those with an offer, Withdrawn for the others), tick off thanking the leads
+    who helped (also shown on the Leads page), and the start-date items ("Sign the offer
+    letter", "Background check", "Give notice" and your own).
+  - Claude can read the accepted offer with the recap and the checklist, tick its items and
+    mark leads thanked, and draft thank-you notes. It still can't delete anything.
+- **README:** screenshots of the celebration, the trophy card and the wrap-up checklist.
+
+### Changed
+
+- The API Lambda's bundle-size guard is now 600 KB, up from 500 KB.
+
 ## v1.2.0 (2026-11-27)
 
 ### Added

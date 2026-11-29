@@ -7,10 +7,12 @@ import {
   byNewestNote,
   noteDateProblem,
   type LeadOpportunity,
+  type LeadPatch,
   type Opportunity,
+  type Via,
 } from '@jot/shared';
 import { ApiError, json, noContent } from '../http.js';
-import type { LeadRepo } from '../repo/leadRepo.js';
+import type { LeadRepo, LeadUpdate } from '../repo/leadRepo.js';
 import type { OpportunityRepo } from '../repo/opportunityRepo.js';
 import type { Route } from '../router.js';
 
@@ -19,6 +21,8 @@ export interface LeadRouteDeps {
   leadRepo: LeadRepo;
   newId: () => string;
   now: () => Date;
+  // Set when the request comes through Claude (feature 003).
+  via?: Via;
 }
 
 const notFound = () => new ApiError('NOT_FOUND', 'Lead not found');
@@ -52,8 +56,16 @@ const summary = ({ id, company, title, stage, status }: Opportunity): LeadOpport
   status,
 });
 
+// "Thanked" as stored (feature 015): when, and whether through Claude; false removes it.
+function leadUpdate({ thanked, ...rest }: LeadPatch, at: string, via?: Via): LeadUpdate {
+  if (thanked === undefined) {
+    return rest;
+  }
+  return { ...rest, thanked: thanked ? { at, ...(via && { via }) } : null };
+}
+
 // The networking leads (feature 010).
-export function leadRoutes({ repo, leadRepo, newId, now }: LeadRouteDeps): Route[] {
+export function leadRoutes({ repo, leadRepo, newId, now, via }: LeadRouteDeps): Route[] {
   return [
     {
       method: 'GET',
@@ -80,8 +92,9 @@ export function leadRoutes({ repo, leadRepo, newId, now }: LeadRouteDeps): Route
       method: 'PATCH',
       path: '/leads/:id',
       async handle({ params, body }) {
-        const patch = LeadPatchSchema.parse(body);
-        const updated = await leadRepo.update(params.id as string, patch, now().toISOString());
+        const at = now().toISOString();
+        const patch = leadUpdate(LeadPatchSchema.parse(body), at, via);
+        const updated = await leadRepo.update(params.id as string, patch, at);
         if (!updated) {
           throw notFound();
         }

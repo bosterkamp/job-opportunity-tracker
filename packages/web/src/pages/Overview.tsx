@@ -5,6 +5,7 @@ import { ListToolbar } from '../components/ListToolbar';
 import { OpportunityCard } from '../components/OpportunityCard';
 import { QueryState } from '../components/QueryState';
 import { StageBoard } from '../components/StageBoard';
+import { TrophyCard } from '../features/accepted/TrophyCard';
 import {
   CompareBar,
   CompareCheckbox,
@@ -31,6 +32,9 @@ export function OverviewPage() {
   const update = (next: ListParams) =>
     setSearchParams(writeListParams(next, OVERVIEW_DEFAULTS), { replace: true });
   const loaded = open.data && closed.data ? { open: open.data, closed: closed.data } : undefined;
+  // Once an offer is accepted, the job leads and the board is what's left to wrap up
+  // (feature 015). Without one, the page is as it was.
+  const accepted = loaded?.closed.some((o) => o.stage === 'ACCEPTED');
 
   return (
     <>
@@ -59,7 +63,19 @@ export function OverviewPage() {
           </Link>
         </div>
       )}
-      {loaded && loaded.open.length + loaded.closed.length > 0 && (
+      {loaded && accepted && (
+        <>
+          <TrophyCard open={loaded.open} closed={loaded.closed} />
+          <section aria-labelledby="wrapping-up-heading" className={styles.wrappingUp}>
+            <h3 id="wrapping-up-heading">Wrapping up your search</h3>
+            <p className={styles.muted}>
+              The rest of your search, to close out when you&apos;re ready.
+            </p>
+            <Board open={loaded.open} closed={loaded.closed} params={params} onChange={update} />
+          </section>
+        </>
+      )}
+      {loaded && !accepted && loaded.open.length + loaded.closed.length > 0 && (
         <Board open={loaded.open} closed={loaded.closed} params={params} onChange={update} />
       )}
     </>

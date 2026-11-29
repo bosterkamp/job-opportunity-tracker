@@ -1,6 +1,9 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import {
+  ACCEPTED_MESSAGES,
+  calendarDaysBetween,
+  celebrationLine,
   customFieldId,
   customKey,
   findPossibleDuplicate,
@@ -21,6 +24,12 @@ import {
   STAGE_IDS,
   weightOf,
   WORK_ARRANGEMENTS,
+  wrapUpItems,
+  wrapUpOthers,
+  wrapUpOutcome,
+  wrapUpProgress,
+  wrapUpVersion,
+  type Accepted,
   type LeadWithOpportunities,
   type OfferDetail,
   type OfferFields,
@@ -172,6 +181,32 @@ async function withOffer(api: ApiCall, o: OpportunityWithHistory, now: Date) {
   };
 }
 
+// The accepted opportunity Claude is asked about (feature 015): the one named, or the most
+// recently accepted.
+async function acceptedOffer(api: ApiCall, opportunityId: string | undefined) {
+  const accepted = (await expectOk(api('GET', '/accepted'))) as Accepted;
+  if (accepted.accepted.length === 0) {
+    return { accepted, entry: undefined };
+  }
+  const entry = opportunityId
+    ? accepted.accepted.find((a) => a.id === opportunityId)
+    : accepted.accepted[0];
+  if (!entry) {
+    throw new ToolError(
+      'NOT_ACCEPTED',
+      `That opportunity isn't accepted. Accepted: ${accepted.accepted
+        .map((a) => `${a.company} (${a.id})`)
+        .join(', ')}.`,
+    );
+  }
+  const opportunity = (await expectOk(
+    api('GET', `/opportunities/${encodeURIComponent(entry.id)}`),
+  )) as OpportunityWithHistory;
+  return { accepted, entry, opportunity };
+}
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 
 export function registerReadTools(server: McpServer, { api, now }: ToolDeps): void {
@@ -285,6 +320,8 @@ export function registerReadTools(server: McpServer, { api, now }: ToolDeps): vo
       run(async () => ({
         leads: (await listLeads(api)).map((lead) => ({
           ...leadFields(lead),
+          // Thanked for their help once the owner got the job (feature 015).
+          thanked: Boolean(lead.thanked),
           opportunities: lead.opportunities.map(({ id, company, title, stage }) => ({
             id,
             company,
@@ -332,6 +369,9 @@ export function registerReadTools(server: McpServer, { api, now }: ToolDeps): vo
         };
       }),
   );
+
+  // After the lead tools (feature 015).
+  registerAcceptedRead(server, { api });
 }
 
 // What Claude calls each offer detail, and the API's name for it.
@@ -480,6 +520,79 @@ const patchFields = Object.fromEntries(
     return [name, type.description ? field.describe(type.description) : field];
   }),
 ) as Record<string, z.ZodOptional<z.ZodNullable<z.ZodType>>>;
+
+// Feature 015: the accepted offer, the search recap and the wrap-up checklist.
+function registerAcceptedRead(server: McpServer, { api }: Pick<ToolDeps, 'api'>): void {
+  server.registerTool(
+    'get_accepted_offer',
+    {
+      title: 'Get the accepted offer',
+      description:
+        'Gets the job the owner accepted (the most recent, or the one named): when it was ' +
+        'accepted and starts, how many times its celebration has played and the last line it ' +
+        'showed, the recap of the search, and the wrap-up checklist: the start-date items, the ' +
+        'networking leads who helped and whether each has been thanked, and the other open ' +
+        'opportunities with the outcome each would close as (close them with move_opportunity). ' +
+        'To draft a thank-you note, use this with the lead and its notes from list_leads; the ' +
+        'note is not saved anywhere.',
+      inputSchema: {
+        opportunityId: z
+          .string()
+          .min(1)
+          .max(100)
+          .describe('An accepted opportunity; the most recently accepted when left out')
+          .optional(),
+      },
+      annotations: READ_ONLY,
+    },
+    ({ opportunityId }) =>
+      run(async () => {
+        const { accepted, entry, opportunity: o } = await acceptedOffer(api, opportunityId);
+        if (!entry || !o) {
+          return { accepted: null, message: ACCEPTED_MESSAGES.NOTHING_ACCEPTED };
+        }
+        const { recap } = accepted;
+        const [open, closed] = await Promise.all([list(api, 'OPEN'), list(api, 'CLOSED')]);
+        const others = wrapUpOthers([...open, ...closed], entry.acceptedAt);
+        const items = wrapUpItems(o);
+        const celebrations = o.celebrationCount ?? 0;
+        return {
+          accepted: { id: o.id, company: o.company, title: o.title },
+          acceptedAt: entry.acceptedAt,
+          startDate: entry.startDate ?? null,
+          celebrations,
+          lastCelebrationLine: celebrations > 0 ? celebrationLine(o.id, celebrations) : null,
+          recap: {
+            ...recap,
+            // Calendar days in UTC: the server has no browser time zone.
+            days: recap.firstCreatedAt
+              ? calendarDaysBetween(
+                  recap.firstCreatedAt.slice(0, 10),
+                  entry.acceptedAt.slice(0, 10),
+                )
+              : 0,
+            leads: recap.leads.map(({ name }) => name),
+          },
+          checklist: items.map(({ name, done, doneVia }) => ({
+            name,
+            done,
+            viaClaude: doneVia === 'CLAUDE',
+          })),
+          leads: recap.leads.map(({ name, thanked }) => ({ name, thanked })),
+          others: others
+            .filter((x) => x.status === 'OPEN')
+            .map(({ id, company, title, stage, offer }) => ({
+              id,
+              company,
+              title,
+              stage,
+              closesAs: wrapUpOutcome({ stage, offer }),
+            })),
+          progress: wrapUpProgress(items, recap.leads, others),
+        };
+      }),
+  );
+}
 
 const CHANGES = {
   readOnlyHint: false,
@@ -979,6 +1092,90 @@ export function registerWriteTools(
             body: { text, heldAt },
           }),
         )) as Record<string, unknown>;
+      }),
+  );
+  // The wrap-up checklist (feature 015): ticking items and thanking leads, nothing that adds,
+  // renames or removes.
+  server.registerTool(
+    'update_wrap_up',
+    {
+      title: 'Tick off the wrap-up checklist',
+      description:
+        "Ticks or unticks one of the accepted job's start-date items by name (item with done), " +
+        'or marks a networking lead who helped as thanked or not (lead with thanked); give one ' +
+        'pair. Names match in any case. Items can be added, renamed or removed only in the web ' +
+        'app; close the other opportunities with move_opportunity.',
+      inputSchema: {
+        opportunityId: z
+          .string()
+          .min(1)
+          .max(100)
+          .describe('An accepted opportunity; the most recently accepted when left out')
+          .optional(),
+        item: z.string().min(1).max(100).describe('A start-date item, by name').optional(),
+        done: z.boolean().describe('Whether the item is done').optional(),
+        lead: z.string().min(1).max(200).describe('A lead who helped, by name').optional(),
+        thanked: z.boolean().describe('Whether the lead has been thanked').optional(),
+      },
+      annotations: CHANGES,
+    },
+    ({ opportunityId, item, done, lead, thanked }) =>
+      run(async () => {
+        const forItem = item !== undefined && done !== undefined;
+        const forLead = lead !== undefined && thanked !== undefined;
+        if (
+          forItem === forLead ||
+          (forItem && lead !== undefined) ||
+          (forLead && item !== undefined)
+        ) {
+          throw new ToolError(
+            'VALIDATION_ERROR',
+            'Give either item with done, or lead with thanked',
+          );
+        }
+        const { accepted, entry, opportunity: o } = await acceptedOffer(api, opportunityId);
+        if (!entry || !o) {
+          throw new ToolError('NOT_ACCEPTED', ACCEPTED_MESSAGES.NOTHING_ACCEPTED);
+        }
+        if (forItem) {
+          const items = wrapUpItems(o);
+          const match = items.find((i) => sameName(i.name, item));
+          if (!match) {
+            throw new ToolError(
+              'VALIDATION_ERROR',
+              `Unknown checklist item: ${item}. Items are ${items.map((i) => i.name).join(', ')}.`,
+            );
+          }
+          await takeChange(now());
+          await expectOk(
+            api('PATCH', `/opportunities/${encodeURIComponent(o.id)}/wrap-up`, {
+              body: {
+                items: items.map(({ id, name, done: d }) => ({
+                  id,
+                  name,
+                  done: id === match.id ? done : d,
+                })),
+                expectedVersion: wrapUpVersion(o),
+              },
+            }),
+          );
+          return { item: { name: match.name, done } };
+        }
+        const helped = accepted.recap.leads;
+        const match = helped.find((l) => sameName(l.name, lead as string));
+        if (!match) {
+          throw new ToolError(
+            'VALIDATION_ERROR',
+            `Unknown lead: ${lead}. Leads that helped are ${
+              helped.map((l) => l.name).join(', ') || 'none'
+            }.`,
+          );
+        }
+        await takeChange(now());
+        await expectOk(
+          api('PATCH', `/leads/${encodeURIComponent(match.id)}`, { body: { thanked } }),
+        );
+        return { lead: { name: match.name, thanked } };
       }),
   );
 }

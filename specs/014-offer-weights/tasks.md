@@ -284,9 +284,9 @@ overall scores match the web app's.
   - all unit tests, with coverage ≥ 80%;
   - the full e2e suite, desktop and iPhone;
   - mutation testing on every file (the shared schemas changed), ≥ 95%.
-- [ ] T017 **Only when the owner says so**: open the pull request, merge when every check is
+- [X] T017 **Only when the owner says so**: open the pull request, merge when every check is
   green, and confirm the deploy and its smoke test.
-- [ ] T018 **After the deploy**: the owner's checks (quickstart.md "By hand"). Claude's
+- [X] T018 **After the deploy**: the owner's checks (quickstart.md "By hand"). Claude's
   connector may need reconnecting to see `set_offer_weights`.
 
 ---

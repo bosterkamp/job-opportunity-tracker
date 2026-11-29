@@ -388,9 +388,13 @@ describe('the Closed column', () => {
     renderApp('/?stage=CLOSED');
 
     await screen.findByRole('article', { name: 'Umbrella' });
-    expect(screen.getAllByRole('region').map((c) => c.querySelector('h3')?.textContent)).toEqual([
-      'Closed2',
-    ]);
+    // One of these is accepted, so the board sits under "Wrapping up your search" (feature 015).
+    const board = screen.getByRole('region', { name: 'Wrapping up your search' });
+    expect(
+      within(board)
+        .getAllByRole('region')
+        .map((c) => c.querySelector('h3')?.textContent),
+    ).toEqual(['Closed2']);
   });
 
   it('counts the hidden ones only in the columns shown', async () => {

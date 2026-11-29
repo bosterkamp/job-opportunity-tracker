@@ -137,3 +137,15 @@
   align-items: center;
   min-height: var(--touch-target);
 }
+
+/* The board once an offer is accepted (feature 015): what's left of the search, set apart
+   below the trophy card. Quieter by its heading and spacing, never by fading its text. */
+.wrappingUp {
+  padding-top: var(--space-4);
+  border-top: 1px dashed var(--color-border);
+}
+
+.wrappingUp > h3 {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+}

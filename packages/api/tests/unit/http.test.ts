@@ -49,6 +49,7 @@ describe('ApiError', () => {
       UNAUTHORIZED: 401,
       NOT_FOUND: 404,
       CONFLICT: 409,
+      NOT_ACCEPTED: 409,
       SAME_STAGE: 422,
       FUTURE_DATE: 422,
       SIGN_IN_REQUIRED: 422,

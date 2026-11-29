@@ -5,6 +5,7 @@ import {
 } from '@aws-sdk/lib-dynamodb';
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import {
+  ACCEPTED_MESSAGES,
   INTERVIEW_MESSAGES,
   InterviewSchema,
   MAX_INTERVIEWS,
@@ -24,6 +25,7 @@ import {
   type Stage,
   type StageChange,
   type Via,
+  type WrapUp,
 } from '@jot/shared';
 import { ApiError } from '../http.js';
 import {
@@ -97,6 +99,12 @@ export interface OpportunityRepo {
   // Removes the offer, its scores and its whole history. Throws CONFLICT if the offer changed
   // since it was read.
   removeOffer(id: string, expectedVersion: number, now: string): Promise<void>;
+  // Counts one play of an accepted opportunity's celebration and clears its pending flag
+  // (feature 015). Undefined when it isn't there or isn't Accepted.
+  recordCelebration(id: string): Promise<Opportunity | undefined>;
+  // Replaces the wrap-up checklist (feature 015). Throws CONFLICT if its version is no longer
+  // `expectedVersion` (0: never saved) or the opportunity is no longer Accepted.
+  saveWrapUp(id: string, wrapUp: WrapUp, expectedVersion: number): Promise<Opportunity>;
 }
 
 export interface OfferWrite {
@@ -129,6 +137,9 @@ export interface StageChangeWrite {
   // Set when the change was made through Claude.
   via?: Via;
 }
+
+// Only an accepted opportunity has a celebration and a wrap-up checklist (feature 015).
+const ACCEPTED: Stage = 'ACCEPTED';
 
 export const CONFLICT_MESSAGE =
   'This opportunity changed since you loaded it. Reload and try again.';
@@ -261,6 +272,10 @@ export function createOpportunityRepo(
     async changeStage(id, change) {
       const seq = change.expectedChangeCount + 1;
       const gsi1 = opportunityGsi1(change.status, change.lastStageChangeAt, id);
+      // A move to Accepted waits to be celebrated, wherever it was made; a move away from it
+      // cancels that (feature 015, research §1).
+      const accepting = change.toStage === ACCEPTED;
+      const leaving = change.fromStage === ACCEPTED && !accepting;
       try {
         await client.send(
           new TransactWriteCommand({
@@ -271,7 +286,9 @@ export function createOpportunityRepo(
                   Key: opportunityKey(id),
                   UpdateExpression:
                     'SET stage = :stage, #status = :status, GSI1PK = :gsi1pk, GSI1SK = :gsi1sk, ' +
-                    'lastStageChangeAt = :last, updatedAt = :now, changeCount = :seq',
+                    'lastStageChangeAt = :last, updatedAt = :now, changeCount = :seq' +
+                    (accepting ? ', celebrationPending = :pending' : '') +
+                    (leaving ? ' REMOVE celebrationPending' : ''),
                   ConditionExpression: 'changeCount = :expected',
                   // "status" is a DynamoDB reserved word.
                   ExpressionAttributeNames: { '#status': 'status' },
@@ -284,6 +301,7 @@ export function createOpportunityRepo(
                     ':now': change.now,
                     ':seq': seq,
                     ':expected': change.expectedChangeCount,
+                    ...(accepting && { ':pending': true }),
                   },
                 },
               },
@@ -722,6 +740,59 @@ export function createOpportunityRepo(
       }
       for (const batch of batches.slice(1)) {
         await client.send(new TransactWriteCommand({ TransactItems: batch }));
+      }
+    },
+
+    // One update, so two plays at once both count (research §1a). Playing it isn't an edit, so
+    // nothing else changes.
+    async recordCelebration(id) {
+      try {
+        const result = await client.send(
+          new UpdateCommand({
+            TableName: tableName,
+            Key: opportunityKey(id),
+            UpdateExpression: 'ADD celebrationCount :one REMOVE celebrationPending',
+            ConditionExpression: 'stage = :accepted',
+            ExpressionAttributeValues: { ':one': 1, ':accepted': ACCEPTED },
+            ReturnValues: 'ALL_NEW',
+          }),
+        );
+        return opportunityFromItem(result.Attributes as Record<string, unknown>);
+      } catch (error) {
+        if (error instanceof ConditionalCheckFailedException) {
+          return undefined;
+        }
+        throw error;
+      }
+    },
+
+    // The version condition means two saves racing can't both write (research §2).
+    async saveWrapUp(id, wrapUp, expectedVersion) {
+      try {
+        const result = await client.send(
+          new UpdateCommand({
+            TableName: tableName,
+            Key: opportunityKey(id),
+            UpdateExpression: 'SET wrapUp = :wrapUp',
+            ConditionExpression:
+              'stage = :accepted AND ' +
+              (expectedVersion === 0
+                ? 'attribute_not_exists(wrapUp)'
+                : 'wrapUp.version = :expected'),
+            ExpressionAttributeValues: {
+              ':wrapUp': wrapUp,
+              ':accepted': ACCEPTED,
+              ...(expectedVersion !== 0 && { ':expected': expectedVersion }),
+            },
+            ReturnValues: 'ALL_NEW',
+          }),
+        );
+        return opportunityFromItem(result.Attributes as Record<string, unknown>);
+      } catch (error) {
+        if (error instanceof ConditionalCheckFailedException) {
+          throw new ApiError('CONFLICT', ACCEPTED_MESSAGES.WRAP_UP_CONFLICT);
+        }
+        throw error;
       }
     },
   };

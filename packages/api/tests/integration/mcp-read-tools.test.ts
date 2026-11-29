@@ -347,6 +347,18 @@ describe('the read tools', () => {
             'counts. importance says how much each detail and custom field counts (0 ignored to 3 ' +
             'critical); fields are the custom fields every offer shares. Use it to compare offers.',
         },
+        {
+          name: 'get_accepted_offer',
+          title: 'Get the accepted offer',
+          description:
+            'Gets the job the owner accepted (the most recent, or the one named): when it was ' +
+            'accepted and starts, how many times its celebration has played and the last line it ' +
+            'showed, the recap of the search, and the wrap-up checklist: the start-date items, the ' +
+            'networking leads who helped and whether each has been thanked, and the other open ' +
+            'opportunities with the outcome each would close as (close them with move_opportunity). ' +
+            'To draft a thank-you note, use this with the lead and its notes from list_leads; the ' +
+            'note is not saved anywhere.',
+        },
       ]);
     } finally {
       await t.close();
@@ -378,6 +390,7 @@ describe('the read tools', () => {
         'get_opportunity',
         'list_leads',
         'list_offers',
+        'get_accepted_offer',
       ]);
       for (const tool of tools) {
         expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false });

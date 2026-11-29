@@ -15,6 +15,7 @@ import { DeleteNote } from '../components/DeleteNote';
 import { LeadDialog } from '../components/LeadDialog';
 import { NoteDialog } from '../components/NoteDialog';
 import { QueryState } from '../components/QueryState';
+import { ThankedCheckbox } from '../features/accepted/ThankedCheckbox';
 import { formatDate } from '../format';
 import styles from './Leads.module.css';
 import page from './Page.module.css';
@@ -114,6 +115,10 @@ function LeadCard({ lead, show }: { lead: LeadWithOpportunities; show: Show }) {
       <h3 className={styles.name}>{lead.name}</h3>
       {lead.email && <p className={styles.detail}>{lead.email}</p>}
       {lead.phone && <p className={styles.detail}>{lead.phone}</p>}
+      {/* Thanked for their help (feature 015). */}
+      <div>
+        <ThankedCheckbox lead={lead} />
+      </div>
       {lead.opportunities.length > 0 && (
         <ul className={styles.opportunities} aria-label={`Opportunities from ${lead.name}`}>
           {lead.opportunities.map((o) => (

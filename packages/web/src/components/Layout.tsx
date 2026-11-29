@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router';
+import { CelebrationProvider } from '../features/accepted/CelebrationProvider';
 import styles from './Layout.module.css';
 
 interface NavItem {
@@ -22,7 +23,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export function Layout() {
   return (
-    <>
+    <CelebrationProvider>
       <header className={styles.header}>
         <h1 className={styles.title}>
           {/* The CSS shows the full title or, where it doesn't fit, the short one; the link's
@@ -61,6 +62,6 @@ export function Layout() {
       <main className={styles.main}>
         <Outlet />
       </main>
-    </>
+    </CelebrationProvider>
   );
 }

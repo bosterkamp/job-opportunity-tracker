@@ -59,6 +59,12 @@ export const TAGS = [
       'fields, and respond-by dates (feature 013); how much each detail counts, and the ' +
       'Settings page (feature 014)',
   },
+  {
+    name: 'accepted',
+    description:
+      "Accepting an offer: the celebration, the trophy card, the Archive's Accepted section, " +
+      "the wrap-up checklist, and Claude's tools for them (feature 015)",
+  },
   { name: 'infra', description: 'The AWS CDK stacks and the deploy workflow' },
 ];
 
@@ -77,6 +83,7 @@ const E2E_FEATURES = [
   'deadline',
   'leads',
   'offer',
+  'accepted',
 ];
 // Playwright tags that say how or where a test runs, not what it checks.
 const PLAYWRIGHT_RUN_TAGS = new Set(['responsive', 'deployed']);
@@ -97,6 +104,7 @@ export const SOURCE_TAGS = [
   ['packages/shared/src/interviews.ts', ['interview', 'overview', 'mcp']],
   ['packages/shared/src/leadNotes.ts', ['leads']],
   ['packages/shared/src/offers.ts', ['offer', 'overview', 'mcp']],
+  ['packages/shared/src/accepted.ts', ['accepted', 'mcp']],
   // API
   ['packages/api/src/routes/stageChanges.ts', ['pipeline']],
   ['packages/api/src/repo/leadRepo.ts', ['leads']],
@@ -108,17 +116,19 @@ export const SOURCE_TAGS = [
   ['packages/api/src/routes/interviews.ts', ['interview', 'mcp']],
   ['packages/api/src/repo/offerFieldsRepo.ts', ['offer', 'mcp']],
   ['packages/api/src/routes/offers.ts', ['offer', 'mcp']],
-  ['packages/api/src/mcp/tools.ts', ['mcp', 'deadline', 'leads', 'offer']],
+  ['packages/api/src/mcp/tools.ts', ['mcp', 'deadline', 'leads', 'offer', 'accepted']],
   ['packages/api/src/mcp/**', ['mcp']],
   ['packages/api/src/mcpHandler.ts', ['mcp']],
   ['packages/api/src/routes/opportunities.ts', ['capture', 'overview', 'edit', 'leads']],
+  ['packages/api/src/routes/accepted.ts', ['accepted', 'mcp']],
+  ['packages/api/src/repo/recapRepo.ts', ['accepted', 'mcp']],
   // Web
   [
     'packages/web/src/components/OpportunityForm*',
     ['capture', 'edit', 'import', 'deadline', 'leads'],
   ],
   ['packages/web/src/components/StarRating*', ['capture', 'overview', 'edit']],
-  ['packages/web/src/components/MoveStage*', ['pipeline', 'overview']],
+  ['packages/web/src/components/MoveStage*', ['pipeline', 'overview', 'accepted']],
   ['packages/web/src/components/DeleteOpportunity*', ['edit']],
   ['packages/web/src/components/focusTrap.ts', ['pipeline', 'overview', 'edit', 'leads']],
   [
@@ -144,11 +154,12 @@ export const SOURCE_TAGS = [
   ['packages/web/src/pages/Settings*', ['offer']],
   ['packages/web/src/components/OfferWeights*', ['offer']],
   ['packages/web/src/features/offers/**', ['offer', 'overview']],
+  ['packages/web/src/features/accepted/**', ['accepted']],
   ['packages/web/src/components/LeadDialog*', ['leads']],
   ['packages/web/src/components/DeleteLead*', ['leads']],
   ['packages/web/src/components/NoteDialog*', ['leads']],
   ['packages/web/src/components/DeleteNote*', ['leads']],
-  ['packages/web/src/pages/Leads*', ['leads']],
+  ['packages/web/src/pages/Leads*', ['leads', 'accepted']],
   ['packages/web/src/pages/NewInterview*', ['interview']],
   ['packages/web/src/pages/InterviewDetail*', ['interview']],
   ['packages/web/src/sw/**', ['installable']],
@@ -156,12 +167,12 @@ export const SOURCE_TAGS = [
   ['packages/web/public/**', ['installable']],
   ['packages/web/index.html', ['installable']],
   ['packages/web/src/assets/banner-scene.svg', ['theme']],
-  ['packages/web/src/pages/Overview.tsx', ['overview', 'deadline', 'offer']],
-  ['packages/web/src/pages/Archive.tsx', ['overview', 'deadline']],
+  ['packages/web/src/pages/Overview.tsx', ['overview', 'deadline', 'offer', 'accepted']],
+  ['packages/web/src/pages/Archive.tsx', ['overview', 'deadline', 'accepted']],
   ['packages/web/src/pages/NewOpportunity.tsx', ['capture', 'edit', 'import', 'leads']],
   [
     'packages/web/src/pages/OpportunityDetail.tsx',
-    ['capture', 'pipeline', 'edit', 'deadline', 'leads', 'interview', 'offer'],
+    ['capture', 'pipeline', 'edit', 'deadline', 'leads', 'interview', 'offer', 'accepted'],
   ],
   // Infrastructure: the whole package (its tests, config, and dependencies) and the deploy
   ['packages/infra/**', ['infra']],

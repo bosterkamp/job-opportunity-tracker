@@ -59,21 +59,55 @@ function ClosedList({
   onChange: (next: ListParams) => void;
 }) {
   const visible = sortBy(search(opportunities, params.q), params.sort);
+  // Accepted opportunities come first, in a section of their own (feature 015).
+  const anyAccepted = opportunities.some((o) => o.stage === 'ACCEPTED');
 
   return (
     <>
       <ListToolbar value={params} onChange={onChange} />
       {visible.length === 0 ? (
         <p className={styles.muted}>No closed opportunities match “{params.q}”.</p>
+      ) : anyAccepted ? (
+        <>
+          <Section
+            id="archive-accepted"
+            heading="Accepted"
+            items={visible.filter((o) => o.stage === 'ACCEPTED')}
+          />
+          <Section
+            id="archive-other"
+            heading="Other closed opportunities"
+            items={visible.filter((o) => o.stage !== 'ACCEPTED')}
+          />
+        </>
       ) : (
-        <ul className={styles.cardGrid} aria-label="Closed opportunities">
-          {visible.map((o) => (
-            <li key={o.id}>
-              <OpportunityCard opportunity={o} showStage />
-            </li>
-          ))}
-        </ul>
+        <Cards label="Closed opportunities" items={visible} />
       )}
     </>
+  );
+}
+
+function Cards({ label, items }: { label: string; items: Opportunity[] }) {
+  return (
+    <ul className={styles.cardGrid} aria-label={label}>
+      {items.map((o) => (
+        <li key={o.id}>
+          <OpportunityCard opportunity={o} showStage />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// One of the Archive's sections, left out when nothing in it matches.
+function Section({ id, heading, items }: { id: string; heading: string; items: Opportunity[] }) {
+  if (items.length === 0) {
+    return null;
+  }
+  return (
+    <section aria-labelledby={id}>
+      <h3 id={id}>{heading}</h3>
+      <Cards label={heading} items={items} />
+    </section>
   );
 }

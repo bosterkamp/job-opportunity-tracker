@@ -16,6 +16,9 @@ Later features add to this model; the table layout below includes their items:
   the custom fields ([data model](../013-offer-comparison/data-model.md))
 - **014, offer weights and Settings**: `weights` on the `SETTINGS`/`OFFER_FIELDS` item, how much
   each offer detail counts ([data model](../014-offer-weights/data-model.md))
+- **015, accepted offer**: the opportunity's `celebrationPending`, `celebrationCount` and
+  `wrapUp`, and a lead's `thanked`; the recap reads the table with one paged Scan
+  ([data model](../015-accepted-offer/data-model.md))
 
 ## Entities
 

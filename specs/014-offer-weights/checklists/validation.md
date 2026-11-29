@@ -84,6 +84,9 @@
 
 ## Deployed (needs the owner, after deploy; quickstart.md "By hand")
 
+**The owner, 2026-11-27**: "live site tested and working." The steps weren't reported one by one,
+so the boxes below stay as they were.
+
 - [ ] **Nothing changes until a weight is set** (step 1)
 - [ ] **Weigh what matters** (step 2) and **the overall follows** (step 3)
 - [ ] **Custom fields live on Settings** (step 4)
@@ -93,5 +96,7 @@
 
 ## Deployed
 
-- [ ] Merged when the owner says so
-- [ ] The deploy's smoke test passes
+- [x] Merged when the owner says so: PR #42, on 2026-11-25, once every check passed (ci,
+  e2e, mutation, changes, secrets)
+- [x] The deploy's smoke test passes: master's CI and the deploy that followed it succeeded,
+  including "Smoke test the deployed site"

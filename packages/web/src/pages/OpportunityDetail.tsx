@@ -12,6 +12,8 @@ import { useDeleteOpportunity, useLeads, useUpdateOpportunity } from '../api/hoo
 import { DeleteOpportunity } from '../components/DeleteOpportunity';
 import { InterviewList, interviewLine, interviewPath } from '../components/InterviewList';
 import { MoveStage } from '../components/MoveStage';
+import { useCelebrate } from '../features/accepted/celebrate';
+import { WrapUp } from '../features/accepted/WrapUp';
 import { OfferSection } from '../components/OfferSection';
 import { OpportunityForm, toFormValues } from '../components/OpportunityForm';
 import { OpportunityLoader } from '../components/OpportunityLoader';
@@ -47,6 +49,7 @@ function Details({
   // nothing.
   const { data: leads } = useLeads();
   const lead = o.leadId ? leads?.find((l) => l.id === o.leadId) : undefined;
+  const celebrate = useCelebrate();
 
   return (
     <>
@@ -54,6 +57,11 @@ function Details({
       <p className={styles.subtitle}>{o.company}</p>
       <div className={styles.actions}>
         <MoveStage opportunity={o} />
+        {o.stage === 'ACCEPTED' && (
+          <button type="button" className={styles.secondaryButton} onClick={() => celebrate(o)}>
+            Celebrate again
+          </button>
+        )}
         <button type="button" className={styles.secondaryButton} onClick={onEdit}>
           Edit details
         </button>
@@ -104,6 +112,7 @@ function Details({
           Details last changed through Claude on {formatDate(o.detailsEditedViaClaudeAt)}
         </p>
       )}
+      {o.stage === 'ACCEPTED' && <WrapUp opportunity={o} />}
       <InterviewList opportunity={o} />
       <OfferSection opportunity={o} />
 

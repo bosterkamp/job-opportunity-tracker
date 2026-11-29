@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ACCEPTED_MESSAGES, MAX_WRAP_UP_ITEM_NAME, MAX_WRAP_UP_ITEMS } from './accepted.js';
 import { VIA } from './changeSource.js';
 import {
   INTERVIEW_FORMATS,
@@ -381,6 +382,63 @@ export const OfferWeightsPatchSchema = z.strictObject(
   { error: unknownFieldError },
 );
 
+// The wrap-up checklist's start-date items (feature 015), as stored and returned.
+export const WrapUpItemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  done: z.boolean(),
+  // Set when it was last ticked or unticked through Claude.
+  doneVia: z.enum(VIA).optional(),
+});
+export const WrapUpSchema = z.object({
+  items: z.array(WrapUpItemSchema),
+  version: z.number().int().min(0),
+});
+
+const WrapUpItemId = z
+  .string({ error: ACCEPTED_MESSAGES.ITEM_ID })
+  .refine(isFieldId, { error: ACCEPTED_MESSAGES.ITEM_ID });
+const WrapUpItemName = z
+  // The string's own error also covers min(1), so a blank name says the same.
+  .string({ error: ACCEPTED_MESSAGES.ITEM_NAME })
+  .trim()
+  .min(1)
+  .max(MAX_WRAP_UP_ITEM_NAME, tooLong(MAX_WRAP_UP_ITEM_NAME));
+
+// Saving the checklist's items: the whole list, at the version read. New items get their id
+// from the web app.
+export const WrapUpPatchSchema = z.strictObject(
+  {
+    items: z
+      .array(
+        z.strictObject(
+          {
+            id: WrapUpItemId,
+            name: WrapUpItemName,
+            done: z.boolean({ error: 'Choose done or not done' }),
+          },
+          { error: unknownFieldError },
+        ),
+      )
+      .max(MAX_WRAP_UP_ITEMS, { error: ACCEPTED_MESSAGES.TOO_MANY_ITEMS })
+      .superRefine((items, ctx) => {
+        const seen = new Set<string>();
+        items.forEach((item, index) => {
+          if (seen.has(item.id)) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [index, 'id'],
+              message: ACCEPTED_MESSAGES.ITEM_ID,
+            });
+          }
+          seen.add(item.id);
+        });
+      }),
+    expectedVersion: z.number(wholeNumber).int(wholeNumber).min(0, wholeNumber),
+  },
+  { error: unknownFieldError },
+);
+
 // Response shapes (contracts/api.openapi.yaml), used by the web client to validate replies.
 export const OpportunitySchema = z.object({
   id: z.string(),
@@ -427,6 +485,11 @@ export const OpportunitySchema = z.object({
   // The offer it received and the owner's scores for it (feature 013). Missing: no offer.
   offer: OfferSchema.optional(),
   offerScores: OfferScoresSchema.optional(),
+  // Accepting it (feature 015): set by the move to Accepted until the celebration first plays;
+  // how many times it has played; and the wrap-up checklist's items (missing: the defaults).
+  celebrationPending: z.literal(true).optional(),
+  celebrationCount: z.number().int().min(0).optional(),
+  wrapUp: WrapUpSchema.optional(),
 });
 
 export const StageChangeSchema = z.object({
@@ -584,6 +647,8 @@ export const LeadPatchSchema = z
       name: requiredText('Name is required').optional(),
       email: clearableOnEdit(Email),
       phone: clearableOnEdit(shortText(50)),
+      // Thanked for their help once the owner got the job (feature 015).
+      thanked: z.boolean({ error: 'Choose thanked or not' }).optional(),
     },
     { error: unknownFieldError },
   )
@@ -594,6 +659,8 @@ export const LeadSchema = z.object({
   name: z.string(),
   email: z.string().optional(),
   phone: z.string().optional(),
+  // When the owner marked them thanked (feature 015), and whether through Claude.
+  thanked: z.object({ at: Timestamp, via: z.enum(VIA).optional() }).optional(),
   createdAt: Timestamp,
   updatedAt: Timestamp,
 });
@@ -643,6 +710,28 @@ export const LeadWithOpportunitiesSchema = LeadSchema.extend({
   notes: z.array(LeadNoteSchema),
 });
 
+// GET /accepted (feature 015): the accepted opportunities, newest acceptance first, and the
+// search recap.
+export const AcceptedSchema = z.object({
+  accepted: z.array(
+    z.object({
+      id: z.string(),
+      company: z.string(),
+      title: z.string(),
+      acceptedAt: Timestamp,
+      startDate: CalendarDate.optional(),
+    }),
+  ),
+  recap: z.object({
+    firstCreatedAt: Timestamp.optional(),
+    opportunities: z.number().int(),
+    applications: z.number().int(),
+    interviewsHeld: z.number().int(),
+    offers: z.number().int(),
+    leads: z.array(z.object({ id: z.string(), name: z.string(), thanked: z.boolean() })),
+  }),
+});
+
 export type Contact = z.output<typeof ContactSchema>;
 export type OpportunityInput = z.output<typeof OpportunityInputSchema>;
 export type OpportunityPatch = z.output<typeof OpportunityPatchSchema>;
@@ -671,3 +760,7 @@ export type OfferField = z.output<typeof OfferFieldSchema>;
 export type OfferFields = z.output<typeof OfferFieldsSchema>;
 export type OfferFieldsPatch = z.output<typeof OfferFieldsPatchSchema>;
 export type OfferWeightsPatch = z.output<typeof OfferWeightsPatchSchema>;
+export type WrapUpItem = z.output<typeof WrapUpItemSchema>;
+export type WrapUp = z.output<typeof WrapUpSchema>;
+export type WrapUpPatch = z.output<typeof WrapUpPatchSchema>;
+export type Accepted = z.output<typeof AcceptedSchema>;

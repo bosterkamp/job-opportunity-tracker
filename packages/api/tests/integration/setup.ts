@@ -10,6 +10,8 @@ declare module 'vitest' {
     tableName: string;
     // A second table for local-data.test.ts, whose delete-all would disturb other files.
     localDataTableName: string;
+    // A table for the accepted-offer tests (feature 015), whose recap reads a whole table.
+    acceptedTableName: string;
     dynamoEndpoint: string;
   }
 }
@@ -30,9 +32,12 @@ export default async function setup(project: TestProject) {
   // beforeAll hook as "Survived" (stryker-js#6234).
   const localDataTableName = `${tableName}-local-data`;
   await createTable(client, localDataTableName);
+  const acceptedTableName = `${tableName}-accepted`;
+  await createTable(client, acceptedTableName);
 
   project.provide('tableName', tableName);
   project.provide('localDataTableName', localDataTableName);
+  project.provide('acceptedTableName', acceptedTableName);
   project.provide('dynamoEndpoint', ENDPOINT);
 
   return async () => {

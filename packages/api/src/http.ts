@@ -8,6 +8,8 @@ export const ERROR_STATUS = {
   UNAUTHORIZED: 401,
   NOT_FOUND: 404,
   CONFLICT: 409,
+  // Only an accepted opportunity has a celebration and a checklist (feature 015).
+  NOT_ACCEPTED: 409,
   SAME_STAGE: 422,
   FUTURE_DATE: 422,
   // A posting couldn't be read (feature 002).

@@ -893,6 +893,7 @@ describe('the write tools', () => {
         'update_lead',
         'add_lead_note',
         'update_lead_note',
+        'update_wrap_up',
       ]);
       for (const tool of write) {
         expect(tool.annotations).toEqual({
@@ -1002,6 +1003,7 @@ describe('networking leads through Claude (feature 010)', { tags: ['leads'] }, (
             name: 'Dana R.',
             email: 'dana@example.com',
             phone: null,
+            thanked: false,
             opportunities: [
               {
                 id: opportunity.id,
@@ -1017,6 +1019,7 @@ describe('networking leads through Claude (feature 010)', { tags: ['leads'] }, (
             name: 'Sam Lee',
             email: null,
             phone: null,
+            thanked: false,
             opportunities: [],
             notes: [],
           },

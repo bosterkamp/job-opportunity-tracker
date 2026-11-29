@@ -264,6 +264,7 @@ describe('the default wiring', () => {
       'get_opportunity',
       'list_leads',
       'list_offers',
+      'get_accepted_offer',
       'read_posting',
       'add_opportunity',
       'update_opportunity',
@@ -279,6 +280,7 @@ describe('the default wiring', () => {
       'update_lead',
       'add_lead_note',
       'update_lead_note',
+      'update_wrap_up',
     ]);
     // There is deliberately no way to delete through Claude (spec FR-014).
     expect(names.some((name) => /delete|remove/.test(name))).toBe(false);

@@ -34,6 +34,10 @@ import type { RepoOptions } from './opportunityRepo.js';
 
 export type LeadWithNotes = Lead & { notes: LeadNote[] };
 
+// A lead's change as written: "thanked" (feature 015) is stored as when, and whether through
+// Claude, or removed with null.
+export type LeadUpdate = Omit<LeadPatch, 'thanked'> & { thanked?: Lead['thanked'] | null };
+
 // Networking leads (feature 010): a name, an email and a phone, linked from opportunities by
 // their `leadId`. Each has its dated notes (feature 011).
 export interface LeadRepo {
@@ -42,7 +46,7 @@ export interface LeadRepo {
   // By name, ignoring case, each with its notes (in no particular order).
   list(): Promise<LeadWithNotes[]>;
   // Sets the given fields (null removes one). Undefined if there's no such lead.
-  update(id: string, patch: LeadPatch, now: string): Promise<Lead | undefined>;
+  update(id: string, patch: LeadUpdate, now: string): Promise<Lead | undefined>;
   // Removes the lead, its notes, and the link from each of `opportunityIds` (their updatedAt
   // is `now`).
   delete(id: string, opportunityIds: string[], now: string): Promise<void>;

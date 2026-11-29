@@ -3,7 +3,7 @@
 [![CI](https://github.com/bosterkamp/job-opportunity-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/bosterkamp/job-opportunity-tracker/actions/workflows/ci.yml)
 [![Secret scan](https://github.com/bosterkamp/job-opportunity-tracker/actions/workflows/secret-scan.yml/badge.svg)](https://github.com/bosterkamp/job-opportunity-tracker/actions/workflows/secret-scan.yml)
 [![Coverage: 99.5% of lines](https://img.shields.io/badge/coverage-99.5%25-brightgreen)](#continuous-integration)
-[![Mutation score: 98.0%](https://img.shields.io/badge/mutation%20score-98.0%25-brightgreen)](#continuous-integration)
+[![Mutation score: 98.2%](https://img.shields.io/badge/mutation%20score-98.2%25-brightgreen)](#continuous-integration)
 [![Latest release](https://img.shields.io/github/v/release/bosterkamp/job-opportunity-tracker)](https://github.com/bosterkamp/job-opportunity-tracker/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -16,8 +16,8 @@
 ![Tested on Chrome and iPhone Safari](https://img.shields.io/badge/e2e-Chrome%20%C2%B7%20iPhone%20Safari-2EAD33?logo=playwright&logoColor=white)
 
 **Keep your whole job search in one place: every opening, every application, every interview,
-every person helping you along the way, and every offer, side by side. Ask Claude where things
-stand.**
+every person helping you along the way, and every offer, side by side, right up to the one you
+accept. Ask Claude where things stand.**
 
 > **About this repo:** it's a public copy of the private repository I build and run my own
 > tracker from. I keep working on the app there and copy it here periodically, so new features
@@ -83,6 +83,10 @@ worth your time. And when the offers come in, you can lay them side by side and 
   detail from 1 (worst) to 5 (best), or 0 when it isn't offered, and each offer gets an overall
   score, weighted by how much each detail matters to you. Every change to an offer is kept, and
   the board warns you when a respond-by date is close.
+- **The win, celebrated.** Accept an offer and you get a "level complete" celebration with a
+  recap of your search, a trophy card counting down to your start date, and a checklist to
+  wrap up: close the rest of your search in one step, thank the people who helped, and tick
+  off the start-date tasks.
 
 ### A quick look
 
@@ -117,6 +121,22 @@ custom fields are added, renamed, reordered and removed here too:
 An opportunity's own page shows its offer with the scores, and keeps the offer's history below:
 
 ![An opportunity's offer, each detail with its score](docs/screenshots/offer-desktop.png)
+
+When you accept an offer, the app celebrates with you, with a recap of the whole search. Play
+it again whenever you like; each time is counted and gets a new line:
+
+![You got the job! A celebration with confetti and a recap of the search](docs/screenshots/accepted-desktop.png)
+
+The overview then leads with a trophy card counting down to your start date, and the rest of
+the board becomes the search you're wrapping up:
+
+![The overview with the trophy card above the rest of the search](docs/screenshots/overview-accepted-desktop.png)
+
+The accepted opportunity's page has a wrap-up checklist: close the others (Declined if they
+made an offer, Withdrawn otherwise), thank your leads, and tick off what's left before you
+start:
+
+![The wrap-up checklist: the others to close, the leads to thank, and the start-date items](docs/screenshots/wrap-up-desktop.png)
 
 On your phone, the board becomes tabs, one stage at a time, in light or dark:
 
@@ -209,6 +229,21 @@ Ignored one not at all. Each change saves on its own. One set applies to every o
 everything Normal the overall is the plain average. The comparison shows a detail's importance
 beside its name ("Base salary · Critical"). The navigation reads Overview, Networking leads,
 Offers, Archive, Settings. Design: [specs/014-offer-weights/](specs/014-offer-weights/).
+
+**Accepting an offer** is the win, so it plays like the end of a game: "You got the job!" fills
+the screen, with the synthwave sun rising over the grid and confetti (still, with reduced
+motion), the company and title, "You start Dec 27, in 29 days", and the recap of the search:
+how long it took, opportunities tracked, applications, interviews held, offers, and the
+networking leads who helped. "Celebrate again" plays it as often as you like; each play is
+counted ("Celebration #7") and shows one of 20 lines, in a random order with none repeated
+within 20 plays. An acceptance made through Claude plays once when you next open the app. The
+overview then leads with a trophy card ("Starting Dec 27, in 29 days", how often it has been
+celebrated, and the wrap-up's progress) above a board headed "Wrapping up your search", and the
+Archive lists accepted opportunities first. On the accepted opportunity, **Wrap up your
+search** closes the rest of the search in one step (Declined for those with an offer, Withdrawn
+for the others, each an ordinary stage change), ticks off thanking the leads who helped, and
+lists what's left before you start: "Sign the offer letter", "Background check", "Give notice"
+and your own items. Design: [specs/015-accepted-offer/](specs/015-accepted-offer/).
 
 ## Architecture
 
@@ -309,6 +344,9 @@ erDiagram
         string leadId "optional"
         map offer "the offer's details and custom values"
         map offerScores "0 to 5 for each detail"
+        boolean celebrationPending "accepted, not yet celebrated"
+        number celebrationCount "how many times it has played"
+        map wrapUp "start-date items and a version"
     }
     STAGE_CHANGE {
         string partitionKey PK "OPP#id"
@@ -342,6 +380,7 @@ erDiagram
     LEAD {
         string partitionKey PK "LEAD#id"
         string sortKey "LEAD"
+        map thanked "when, once the owner got the job"
     }
     LEAD_NOTE {
         string partitionKey PK "LEAD#id"
@@ -352,7 +391,10 @@ erDiagram
 The offer isn't an item of its own: it lives on its opportunity, so the board and the Offers
 page read it with the opportunity. The custom offer fields and how much each detail counts are
 one settings item, saved with a version number so two changes at once can't overwrite each
-other. Each overall score is worked out when it's shown, from the scores and the weights, so
+other. Accepting an offer adds a few attributes to the opportunity (whether it's waiting to be
+celebrated, how many times it has been, and the wrap-up's start-date items, also versioned) and
+one to each lead it thanks; the recap is worked out when it's asked for, from one read of the
+table. Each overall score is worked out when it's shown, from the scores and the weights, so
 changing a weight changes no offer. The full layout,
 including the index, is in
 [specs/001-job-opportunity-tracker/data-model.md](specs/001-job-opportunity-tracker/data-model.md),
@@ -430,7 +472,9 @@ details (including the salary range and the date added), move them through the p
 add or change interviews (past or upcoming, with their details and interviewers), list, add
 and change networking leads and link opportunities to
 them, read, add and change the notes on a lead, list, record, change and score offers, add or
-rename the custom offer fields, and set how much each detail counts. It can't delete anything, including interviews, leads,
+rename the custom offer fields, set how much each detail counts, read the accepted offer with
+the recap and the wrap-up checklist, tick its items and mark leads thanked, and draft thank-you
+notes (which it doesn't save). It can't delete anything, including interviews, leads,
 notes, offers and custom fields. Changes made through Claude are marked "via Claude" in the web app. Design: [specs/003-mcp-server/](specs/003-mcp-server/).
 
 1. Get the connector's client ID and secret (they're never in a stack output):
