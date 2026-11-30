@@ -22,6 +22,15 @@
 - Q: Where can the date added be backdated (#14)? → A: On the add form (defaulting to today)
   and later when editing.
 
+### Session 2026-11-30 (after release)
+
+- Q: Should closed opportunities take a full column on a wide screen? → A: No. The Closed column
+  starts collapsed, and its heading expands and collapses it. On phones the Closed tab already
+  keeps them aside.
+- Q: Once an opportunity is in the Offer stage, does its card still show the posted range? →
+  A: No. Once the offer has a base salary, the card shows that amount, marked as the offer
+  (feature 013, FR-019).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Record and compare salary ranges (Priority: P1)
@@ -174,7 +183,8 @@ show first.
 - **FR-003**: The free-text "Compensation" field MUST be renamed "Pay notes", keeping every
   existing value unchanged.
 - **FR-004**: Board cards MUST show the range: "$150k–$180k", "$150k+" (minimum only), "Up to
-  $180k" (maximum only), or nothing when neither is set.
+  $180k" (maximum only), or nothing when neither is set. In the Offer stage, once the offer has a
+  base salary, the card MUST show "Offer $165k" instead (feature 013, FR-019; 2026-11-30).
 - **FR-005**: The board MUST offer sorting by salary minimum and by salary maximum, highest first,
   with opportunities missing the value last.
 - **FR-006**: The board MUST offer a "Salary at least" filter that shows only opportunities whose
@@ -201,7 +211,9 @@ show first.
 
 - **FR-013**: The board MUST show a "Closed" column after the open stages on wide screens, and a
   "Closed (n)" tab after the stage tabs on phones, holding every closed opportunity, newest
-  outcome first.
+  outcome first. On wide screens the Closed column MUST start collapsed to its heading and
+  count, which MUST expand and collapse it and say which it is to screen readers; filtered to
+  Closed alone, it MUST be expanded (2026-11-30).
 - **FR-014**: Closed cards MUST show their outcome, and MUST still open the opportunity.
 - **FR-015**: Search, sort, and the salary filter MUST apply to the Closed column too; the stage
   filter MUST offer "Closed".

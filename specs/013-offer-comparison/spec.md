@@ -22,6 +22,16 @@ follows WCAG 2.1 AA standards. If it isn't offered, the score should be a 0 beca
 applicable." The owner chose that a 0 counts in the overall average, and that blank details
 aren't scored 0 automatically: the owner sets 0.
 
+## Clarifications
+
+### Session 2026-11-30 (after release)
+
+- Q: In the Offer stage, what does a board card show for pay? → A: The offer's base salary,
+  marked as the offer ("Offer $165k"), in place of the posted range; the range stays until a
+  base salary is entered. The salary sort and filter keep using the range.
+- Q: Should a board card show the offer's overall score? → A: Yes, the same weighted score as
+  the comparison ("Score 3.5 · Good"), once the offer is scored.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Record an offer's details (Priority: P1)
@@ -306,6 +316,10 @@ detail; the comparison shows the score. Ask Claude to compare two offers; it rea
 - **FR-018**: The project's architecture diagrams MUST be updated if they show what offers
   touch, and the validation record MUST say whether they changed (constitution, Development
   Workflow).
+- **FR-019**: A board card in the Offer stage MUST show the offer's base salary as "Offer $165k"
+  in place of the posted salary range, and its overall score as "Score 3.5 · Good" (weighted as
+  on the comparison, feature 014), each only once there is one. A card outside the Offer stage
+  MUST show neither (2026-11-30).
 
 ### Key Entities
 

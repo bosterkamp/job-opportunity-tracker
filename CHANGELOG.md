@@ -3,6 +3,14 @@
 Changes copied over from the private repo, newest first. Each update is a single commit and a
 release.
 
+## v1.3.3 (2026-11-30)
+
+### Changed
+
+- **Docs:** the README and the board and offer specs describe the collapsed Closed column and
+  the offer's amount and overall score on board cards.
+- **README:** new screenshots of the overview, before and after accepting an offer.
+
 ## v1.3.2 (2026-11-30)
 
 ### Changed

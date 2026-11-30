@@ -29,7 +29,7 @@ accept. Ask Claude where things stand.**
 > [Releases](https://github.com/bosterkamp/job-opportunity-tracker/releases) page. The coverage and mutation-score badges show the numbers from
 > the latest update.
 
-![The overview: every open opportunity by stage, with salary, interest, interviews, follow-ups and closing dates](docs/screenshots/overview-desktop.png)
+![The overview: every open opportunity by stage, with salary, interest, interviews, follow-ups and closing dates, an offer's amount and overall score, and the Closed column collapsed](docs/screenshots/overview-desktop.png)
 
 <sub>Screenshots use made-up companies and people.</sub>
 
@@ -173,9 +173,11 @@ the AWS CDK. The feature spec, plan, and tasks are in
 [specs/001-job-opportunity-tracker/](specs/001-job-opportunity-tracker/).
 
 The board shows every open opportunity by stage, then a **Closed** column (a tab on phones)
-with each closed one's outcome. Each card shows its salary range (for example "$150k–$180k").
-The board can be sorted by either end of the range, and filtered to "Salary at least" an
-amount. Anything else about pay goes in **Pay notes**. **Date added** can be set to an earlier
+with each closed one's outcome. On a wide screen the Closed column starts collapsed to its
+heading and count ("Closed 2"), which expands and collapses it. Each card shows its salary range
+(for example "$150k–$180k"); in the Offer stage, once the offer has a base salary, the card
+shows "Offer $165k" instead. The board can be sorted by either end of the range, and filtered
+to "Salary at least" an amount. Anything else about pay goes in **Pay notes**. **Date added** can be set to an earlier
 day, for opportunities found before they were entered, and it dates the first history entry.
 Adding and editing both show every field at once (feature 011 removed the folded "More
 details"). Design: [specs/004-board-and-form-updates/](specs/004-board-and-form-updates/).
@@ -219,8 +221,9 @@ opportunity in the Offer stage; tick two or three there, or on the board's Offer
 **Compare** shows them side by side. On the comparison you score each detail from 0 (not
 offered) to 5 (best); each score shows its number and word ("4 · Good") on a tinted cell, every
 tint at least 4.5:1 with its text in light and dark mode, and each offer's overall score is the
-average of its scores weighted by how much each detail counts. Cards and the Offers page show
-"Respond by Nov 28", in orange within 3 days. Design:
+average of its scores weighted by how much each detail counts. Offer cards on the board show
+that overall score too ("Score 3.5 · Good"). Cards and the Offers page show "Respond by Nov
+28", in orange within 3 days. Design:
 [specs/013-offer-comparison/](specs/013-offer-comparison/).
 
 **Settings** says how much each detail counts toward the overall score: 0 Ignore, 1 Normal (the
