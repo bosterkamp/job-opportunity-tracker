@@ -70,6 +70,13 @@ test.describe('offers', { tag: '@offer' }, () => {
       await expect(page.getByText('$150k–$180k')).toBeVisible();
       await expect(historyList(page)).toContainText('Offer recorded');
 
+      // On the board the offer's amount replaces the posted range.
+      await page.goto('/?stage=OFFER');
+      const card = page.getByRole('article', { name: 'Acme' });
+      await expect(card).toContainText('Offer $165k');
+      await expect(card).not.toContainText('$150k–$180k');
+      await page.goto(`/opportunities/${id}`);
+
       await offerSection(page).getByRole('link', { name: 'Edit offer' }).click();
       await page.getByLabel('Base salary', { exact: true }).fill('170000');
       await page.getByLabel('Sign-on bonus').fill('10,000');

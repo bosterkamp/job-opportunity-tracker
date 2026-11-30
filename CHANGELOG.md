@@ -3,6 +3,17 @@
 Changes copied over from the private repo, newest first. Each update is a single commit and a
 release.
 
+## v1.3.1 (2026-11-30)
+
+### Changed
+
+- **The offer's amount on the board:** a card in the Offer stage shows the offer's base salary,
+  as "Offer $165k" in an outlined pill, in place of the posted salary range. The range stays
+  until a base salary is entered on the offer, and comes back if the opportunity moves out of
+  Offer. The salary sort and filter still use the posted range.
+- **The celebration's recap** says "under a day" instead of "the same day" when the offer was
+  accepted less than a day after the first opportunity was added.
+
 ## v1.3.0 (2026-11-29)
 
 ### Added

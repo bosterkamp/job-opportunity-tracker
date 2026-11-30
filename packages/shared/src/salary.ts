@@ -28,19 +28,19 @@ export function parseAmount(text: string): number | string | undefined {
 }
 
 // 1,000 and more in thousands with at most one decimal ("$152.5k"); less in full ("$45").
-function money(amount: number): string {
+export function formatSalary(amount: number): string {
   return amount >= 1_000 ? `$${Math.round(amount / 100) / 10}k` : `$${amount}`;
 }
 
 // "$150k–$180k", "$150k+", "Up to $180k", or undefined when neither end is set.
 export function formatSalaryRange(min: Amount, max: Amount): string | undefined {
   if (min != null && max != null) {
-    return min === max ? money(min) : `${money(min)}–${money(max)}`;
+    return min === max ? formatSalary(min) : `${formatSalary(min)}–${formatSalary(max)}`;
   }
   if (min != null) {
-    return `${money(min)}+`;
+    return `${formatSalary(min)}+`;
   }
-  return max != null ? `Up to ${money(max)}` : undefined;
+  return max != null ? `Up to ${formatSalary(max)}` : undefined;
 }
 
 // How high the range goes: the maximum, or the minimum when there's no maximum. The "Salary

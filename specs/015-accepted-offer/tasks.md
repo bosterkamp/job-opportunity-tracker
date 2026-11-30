@@ -62,7 +62,7 @@ request and merge only when the owner says so.
     after;
   - others close as Declined with an offer or in the Offer stage, otherwise Withdrawn, each by
     an ordinary stage change;
-  - the recap per research §4; days in calendar days on the device ("the same day" for 0).
+  - the recap per research §4; days in calendar days on the device ("under a day" for 0).
 - **Nothing changes without an acceptance**: the overview and Archive are identical when no
   opportunity is Accepted (FR-011, SC-005).
 
@@ -156,7 +156,7 @@ days" and the recap. Dismiss, "Celebrate again": "Celebration #2" and a differen
     opportunity and sends `POST …/celebrations`; a move to any other stage doesn't;
   - its content: the heading, company and title, "Celebration #{saved + 1}" corrected from the
     response, the line for that number, the start text (each case), and the recap (`GET
-    /accepted`) with the days ("the same day" for 0) and the leads by name;
+    /accepted`) with the days ("under a day" for 0) and the leads by name;
   - a pending flag on an accepted opportunity in the closed list opens it once on load (the most
     recent if several); after it plays, a reload doesn't open it again;
   - "Celebrate again" (exported for the trophy card and the opportunity page) opens it any

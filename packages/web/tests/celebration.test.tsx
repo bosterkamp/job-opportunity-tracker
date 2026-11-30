@@ -322,7 +322,7 @@ describe('the celebration', () => {
     expect(within(dialog).queryByRole('definition')).not.toBeInTheDocument();
   });
 
-  it('says "the same day" for a search that ended the day it began, and no leads when none', async () => {
+  it('says "under a day" for a search that ended the day it began, and no leads when none', async () => {
     mockApi({
       'GET /opportunities/m1': () => jsonResponse(200, offered),
       'POST /opportunities/m1/stage-changes': () => jsonResponse(201, won({ offer: undefined })),
@@ -343,7 +343,7 @@ describe('the celebration', () => {
     await moveTo('Accepted');
 
     const dialog = await celebration();
-    expect(await within(dialog).findByText('the same day')).toBeInTheDocument();
+    expect(await within(dialog).findByText('under a day')).toBeInTheDocument();
     expect(dialog).not.toHaveTextContent('Networking leads who helped');
     expect(dialog).not.toHaveTextContent('You start');
   });

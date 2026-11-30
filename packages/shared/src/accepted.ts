@@ -124,10 +124,10 @@ export function startText(startDate: string | undefined, today: string): string 
   return days === 1 ? 'tomorrow' : `in ${days} days`;
 }
 
-// "the same day", "1 day", "52 days": how long the search took.
+// "under a day", "1 day", "52 days": how long the search took.
 export const daysText = (days: number): string => {
   if (days <= 0) {
-    return 'the same day';
+    return 'under a day';
   }
   return days === 1 ? '1 day' : `${days} days`;
 };

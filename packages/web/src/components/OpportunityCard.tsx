@@ -1,4 +1,5 @@
 import {
+  formatSalary,
   formatSalaryRange,
   interviewCountText,
   interviewSummary,
@@ -39,6 +40,9 @@ export function OpportunityCard({
   // Due on the follow-up date and after, by the device's own date (spec FR-020).
   const due = isFollowUpDue(o.followUpDate, localDate());
   const salary = formatSalaryRange(o.salaryMin, o.salaryMax);
+  // In the Offer stage the offer's base salary replaces the posted range, marked as the offer
+  // so it doesn't read as a range. Without one recorded yet, the range stays.
+  const offered = o.stage === 'OFFER' ? o.offer?.baseSalary : undefined;
   // Only once at least one has happened (features 005 and 012), and the next one if any.
   const { held, nextAt } = interviewSummary(o, new Date());
   const interviews = interviewCountText(held);
@@ -73,7 +77,11 @@ export function OpportunityCard({
         {due && <span className={styles.dueBadge}>Follow up</span>}
         {showStage && <span className={styles.badge}>{stageLabel(o.stage)}</span>}
         <StarDisplay value={o.interest} />
-        {salary && <span className={styles.salary}>{salary}</span>}
+        {offered != null ? (
+          <span className={styles.offerSalary}>Offer {formatSalary(offered)}</span>
+        ) : (
+          salary && <span className={styles.salary}>{salary}</span>
+        )}
         {deadline && <span className={deadlineClass}>{deadline.text}</span>}
         {respondBy && (
           <span className={respondBy.warning ? styles.deadlineSoon : undefined}>

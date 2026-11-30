@@ -585,6 +585,55 @@ describe('Overview toolbar', () => {
       ).toBeNull();
     });
 
+    it("shows the offer's amount instead of the range in the Offer stage", async () => {
+      const offer = {
+        baseSalary: 165_000,
+        createdAt: '2026-11-20T15:00:00.000Z',
+        updatedAt: '2026-11-20T15:00:00.000Z',
+      };
+      setWideScreen(true);
+      serve([
+        anOpportunity({
+          id: 'o',
+          company: 'Offered',
+          stage: 'OFFER',
+          salaryMin: 150_000,
+          salaryMax: 180_000,
+          offer,
+        }),
+        // No amount recorded yet: the range stays.
+        anOpportunity({
+          id: 'e',
+          company: 'NoAmount',
+          stage: 'OFFER',
+          salaryMin: 150_000,
+          salaryMax: 180_000,
+          offer: { createdAt: offer.createdAt, updatedAt: offer.updatedAt },
+        }),
+        // Moved back out of Offer: the range again, though the offer is kept.
+        anOpportunity({
+          id: 'b',
+          company: 'MovedBack',
+          stage: 'INTERVIEWING',
+          salaryMin: 150_000,
+          salaryMax: 180_000,
+          offer,
+        }),
+      ]);
+      renderApp('/');
+
+      const offered = await screen.findByRole('article', { name: 'Offered' });
+      expect(offered).toHaveTextContent('Offer $165k');
+      expect(offered).not.toHaveTextContent('$150k–$180k');
+      expect(within(offered).getByText('Offer $165k').className).toMatch(/offerSalary/);
+      for (const name of ['NoAmount', 'MovedBack']) {
+        const card = screen.getByRole('article', { name });
+        expect(card).toHaveTextContent('$150k–$180k');
+        expect(card).not.toHaveTextContent('Offer $');
+        expect(card.querySelector('[class*="offerSalary"]')).toBeNull();
+      }
+    });
+
     it('filters by an amount and says how many have no salary', async () => {
       setWideScreen(true);
       serve([...paid, anOpportunity({ id: 'n2', company: 'AlsoNoPay' })]);

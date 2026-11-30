@@ -174,7 +174,7 @@ draft a thank-you to a lead: it writes one using that lead's notes and the accep
 - **Nothing else open, no leads**: those parts of the checklist say "Nothing left open" and "No
   networking leads to thank", and the progress counts only the start-date items.
 - **The very first opportunity is the accepted one**: the recap says "1 opportunity" and the
-  days from its creation to the acceptance ("0 days" reads "the same day").
+  days from its creation to the acceptance ("0 days" reads "under a day").
 - **Accepted in the past (before this feature)**: it gets the trophy card, Archive section and
   checklist; the celebration doesn't play on its own for it, but "Celebrate again" works.
 - **Two accepted**: each has its own checklist; the trophy card follows the most recent

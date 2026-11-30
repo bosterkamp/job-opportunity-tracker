@@ -56,7 +56,7 @@ accepted opportunity.
     - the wrap-up schema (up to 20 items, names 1–100 characters, unique ids, the version);
     - `searchRecap`: every count against hand-built data, including applications from stage
       histories, interviews held from `interviewTimes` (and `interviewCount` on older items),
-      offers, leads listed once, and the days ("the same day" for 0);
+      offers, leads listed once, and the days ("under a day" for 0);
     - `startText`: in n days, tomorrow, today, started, none;
     - `celebrationLine`: each run of 20 plays shows all 20 lines once, in a shuffled order that
       is the same for the same id and differs between runs and ids; no repeat across a run's

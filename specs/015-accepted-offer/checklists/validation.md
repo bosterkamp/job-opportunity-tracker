@@ -14,7 +14,7 @@
       list's order; no line twice in a row across a run's boundary, and the first run never
       swapped;
     - "once" / "{n} times"; the start-date countdown (in n days, tomorrow, today, started,
-      none) across month, year and daylight-saving boundaries; "the same day";
+      none) across month, year and daylight-saving boundaries; "under a day";
     - the acceptance date (the latest change to Accepted, by date);
     - the standard start-date items; marking items ticked through Claude;
     - Declined with an offer or in the Offer stage, Withdrawn otherwise; the others open now

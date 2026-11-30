@@ -89,6 +89,16 @@
   font-weight: 600;
 }
 
+/* The offer's amount, a single figure: a pill in the accent colour so it stands apart from a
+   posted range. */
+.offerSalary {
+  padding: 0 var(--space-2);
+  border: 2px solid var(--color-accent);
+  border-radius: 999px;
+  color: var(--color-text);
+  font-weight: 700;
+}
+
 .badge {
   padding: 0 var(--space-2);
   border: 1px solid var(--color-border);

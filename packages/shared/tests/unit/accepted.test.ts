@@ -121,8 +121,8 @@ describe('the start date', () => {
   });
 
   it('says how long the search took', () => {
-    expect(daysText(0)).toBe('the same day');
-    expect(daysText(-1)).toBe('the same day');
+    expect(daysText(0)).toBe('under a day');
+    expect(daysText(-1)).toBe('under a day');
     expect(daysText(1)).toBe('1 day');
     expect(daysText(52)).toBe('52 days');
   });

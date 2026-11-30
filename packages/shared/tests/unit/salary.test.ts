@@ -3,6 +3,7 @@
 // @module-tag edit
 import { describe, expect, it } from 'vitest';
 import {
+  formatSalary,
   formatSalaryRange,
   MAX_SALARY,
   parseAmount,
@@ -39,6 +40,18 @@ describe('parseAmount', () => {
       expect(parseAmount(text)).toBe(text.trim());
     },
   );
+});
+
+describe('formatSalary', () => {
+  it.each([
+    [165_000, '$165k'],
+    [152_540, '$152.5k'],
+    [1_000, '$1k'],
+    [999, '$999'],
+    [0, '$0'],
+  ])('shows %s as %j', (amount, text) => {
+    expect(formatSalary(amount)).toBe(text);
+  });
 });
 
 describe('formatSalaryRange', () => {
