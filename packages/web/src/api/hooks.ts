@@ -230,11 +230,13 @@ export function useSetOfferScores(id: string) {
   }));
 }
 
-export function useOfferFields() {
+// The board asks only when it has a scored offer to show (enabled).
+export function useOfferFields(enabled = true) {
   const api = useApiClient();
   return useQuery({
     queryKey: queryKeys.offerFields,
     queryFn: () => api.request('GET', '/offer-fields', { schema: OfferFieldsSchema }),
+    enabled,
   });
 }
 

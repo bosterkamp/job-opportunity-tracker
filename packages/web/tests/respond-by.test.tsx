@@ -1,6 +1,7 @@
 // @module-tag offer
 import type { OpportunityWithHistory } from '@jot/shared';
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { anOpportunity, jsonResponse, mockApi, renderApp } from './harness';
 import { setWideScreen } from './media';
@@ -62,7 +63,8 @@ describe('respond-by dates on the board', () => {
       /deadlineSoon/,
     );
     expect((await card('None')).queryByText(/Respond|Response/)).toBeNull();
-    // Closed: shown, never highlighted.
+    // Closed: shown, never highlighted. The Closed column starts folded.
+    await userEvent.click(screen.getByRole('button', { name: /^Closed/ }));
     expect((await card('Closed')).getByText('Respond by Nov 22')).not.toHaveClass(/deadlineSoon/);
   });
 });

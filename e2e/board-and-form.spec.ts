@@ -100,6 +100,12 @@ test.describe('closed column (US3)', { tag: '@overview' }, () => {
       const wide = (page.viewportSize()?.width ?? 0) >= 1280;
       if (wide) {
         await expect(page.getByRole('region').last()).toHaveAccessibleName('Closed 1');
+        // The Closed column starts folded; its heading unfolds it.
+        const fold = page.getByRole('button', { name: 'Closed 1' });
+        await expect(fold).toHaveAttribute('aria-expanded', 'false');
+        await expect(card(page, 'Umbrella')).toBeHidden();
+        await fold.click();
+        await expect(fold).toHaveAttribute('aria-expanded', 'true');
       } else {
         // Phones open on Considering; the Closed tab comes last.
         await expect(page.getByRole('tab').last()).toHaveText('Closed (1)');

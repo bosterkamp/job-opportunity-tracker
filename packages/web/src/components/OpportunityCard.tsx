@@ -15,6 +15,7 @@ import { formatDateTime, formatShortCalendarDate } from '../format';
 import { postingDeadline, sinceLabel } from '../features/overview/overviewModel';
 import { MoveStage } from './MoveStage';
 import styles from './OpportunityCard.module.css';
+import { ScoreBadge } from './ScoreCell';
 import { StarDisplay } from './StarRating';
 
 interface OpportunityCardProps {
@@ -25,6 +26,8 @@ interface OpportunityCardProps {
   showMove?: boolean;
   // The board's Offer column ticks offers to compare (feature 013).
   compare?: ReactNode;
+  // The offer's overall score, as on the comparison, when it has one.
+  overall?: number;
 }
 
 // One opportunity at a glance (spec FR-017): company, job title, interest, salary, when the
@@ -35,6 +38,7 @@ export function OpportunityCard({
   showStage = false,
   showMove = false,
   compare,
+  overall,
 }: OpportunityCardProps) {
   const headingId = useId();
   // Due on the follow-up date and after, by the device's own date (spec FR-020).
@@ -81,6 +85,11 @@ export function OpportunityCard({
           <span className={styles.offerSalary}>Offer {formatSalary(offered)}</span>
         ) : (
           salary && <span className={styles.salary}>{salary}</span>
+        )}
+        {overall !== undefined && (
+          <span className={styles.overall}>
+            Score <ScoreBadge score={overall} overall />
+          </span>
         )}
         {deadline && <span className={deadlineClass}>{deadline.text}</span>}
         {respondBy && (

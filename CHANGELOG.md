@@ -3,6 +3,18 @@
 Changes copied over from the private repo, newest first. Each update is a single commit and a
 release.
 
+## v1.3.2 (2026-11-30)
+
+### Changed
+
+- **The offer's overall score on the board:** a card in the Offer stage shows its overall
+  score, such as "Score 3.5 · Good", beside the offer's amount. It's the same weighted score,
+  color and wording as the comparison. Nothing shows until the offer is scored, or once the
+  opportunity moves out of Offer.
+- **The Closed column starts collapsed:** on a wide screen it's a narrow strip ("Closed 2") so
+  the open stages get the width, and its heading expands and collapses it. Filtered to Closed
+  alone, it's open. On phones the Closed tab already keeps closed opportunities aside.
+
 ## v1.3.1 (2026-11-30)
 
 ### Changed

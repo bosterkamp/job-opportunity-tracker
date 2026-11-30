@@ -182,6 +182,12 @@ test.describe('offers', { tag: '@offer' }, () => {
         await expect(page.getByRole('rowheader', { name: 'Base salary' })).toBeInViewport();
         await expectNoPageScroll(page);
       }
+
+      // The board's Offer cards show the same overall scores.
+      await page.goto('/?stage=OFFER');
+      await expect(page.getByRole('article', { name: 'Acme' })).toContainText('Score 2.0 · Poor');
+      await expect(page.getByRole('article', { name: 'Bolt' })).toContainText('Score 3.5 · Good');
+      await expectNoPageScroll(page);
     },
   );
 

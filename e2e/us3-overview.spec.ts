@@ -140,7 +140,8 @@ test.describe('Overview (US3)', { tag: '@overview' }, () => {
     await page.getByLabel('Search', { exact: true }).fill('nobody');
     await expect(page.getByText('No opportunities match these filters.')).toBeVisible();
     await page.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(cards(page)).toHaveCount(5);
+    // Every open one; the closed one is in the folded Closed column.
+    await expect(cards(page)).toHaveCount(4);
   });
 
   test('closed opportunities appear in the Closed column and in the Archive', async ({
@@ -150,6 +151,9 @@ test.describe('Overview (US3)', { tag: '@overview' }, () => {
     await seedBoard(request);
 
     await page.goto('/');
+    // The Closed column starts folded.
+    await expect(cards(page)).toHaveCount(4);
+    await page.getByRole('button', { name: /^Closed/ }).click();
     await expect(cards(page)).toHaveCount(5);
     await expect(column(page, 'Closed').getByRole('article')).toHaveText([/^Umbrella/]);
 

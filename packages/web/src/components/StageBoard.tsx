@@ -20,7 +20,8 @@ interface StageBoardProps {
 
 // The overview's layout (spec US3): at 1280 px and wider, one column per stage and a last one
 // for closed opportunities; narrower, a tab for each with its cards below. Each shows how many
-// it holds.
+// it holds. The Closed column starts collapsed to a narrow strip, and its heading expands and
+// collapses it; on phones the Closed tab already keeps them out of the way.
 export function StageBoard(props: StageBoardProps) {
   const wide = useMediaQuery(WIDE_QUERY);
   return wide ? <Columns {...props} /> : <Tabs {...props} />;
@@ -51,22 +52,52 @@ function CardList({
 
 function Columns({ groups, renderCard, groupActions }: StageBoardProps) {
   const id = useId();
+  const [closedOpen, setClosedOpen] = useState(false);
+  // Filtered to Closed alone, it's all there is to show, so it's open.
+  const closedFoldable = groups.length > 1 && groups.some((g) => g.key === 'CLOSED');
+  const closedFolded = closedFoldable && !closedOpen;
   return (
     <div
-      className={styles.board}
+      className={closedFolded ? styles.boardClosedFolded : styles.board}
       data-board
-      style={{ '--columns': groups.length } as CSSProperties}
+      style={{ '--columns': groups.length, '--open-columns': groups.length - 1 } as CSSProperties}
     >
-      {groups.map((group) => (
-        <section key={group.key} className={styles.column} aria-labelledby={`${id}-${group.key}`}>
-          <h3 id={`${id}-${group.key}`} className={styles.columnTitle}>
-            {group.label}
-            <span className={styles.count}>{group.items.length}</span>
-          </h3>
-          {groupActions?.(group)}
-          <CardList group={group} renderCard={renderCard} />
-        </section>
-      ))}
+      {groups.map((group) => {
+        const foldable = closedFoldable && group.key === 'CLOSED';
+        const folded = foldable && closedFolded;
+        const count = <span className={styles.count}>{group.items.length}</span>;
+        return (
+          <section
+            key={group.key}
+            className={folded ? styles.columnFolded : styles.column}
+            aria-labelledby={`${id}-${group.key}`}
+          >
+            <h3 id={`${id}-${group.key}`} className={styles.columnTitle}>
+              {foldable ? (
+                <button
+                  type="button"
+                  className={styles.fold}
+                  aria-expanded={!folded}
+                  aria-controls={`${id}-${group.key}-cards`}
+                  onClick={() => setClosedOpen(!closedOpen)}
+                >
+                  {group.label}
+                  {count}
+                </button>
+              ) : (
+                <>
+                  {group.label}
+                  {count}
+                </>
+              )}
+            </h3>
+            <div id={`${id}-${group.key}-cards`} className={styles.columnBody} hidden={folded}>
+              {groupActions?.(group)}
+              <CardList group={group} renderCard={renderCard} />
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

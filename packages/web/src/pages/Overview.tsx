@@ -1,6 +1,6 @@
-import type { Opportunity } from '@jot/shared';
+import { offerOverall, type Opportunity } from '@jot/shared';
 import { Link, useSearchParams } from 'react-router';
-import { useOpportunities } from '../api/hooks';
+import { useOfferFields, useOpportunities } from '../api/hooks';
 import { ListToolbar } from '../components/ListToolbar';
 import { OpportunityCard } from '../components/OpportunityCard';
 import { QueryState } from '../components/QueryState';
@@ -106,6 +106,17 @@ function Board({
   const nothingShown = groups.every((group) => group.items.length === 0);
   // Offers ticked to compare (feature 013), on this page only.
   const selection = useCompareSelection();
+  // An Offer card shows its overall score, as the comparison does. It's weighted by how much
+  // each detail counts (feature 014), so the settings are loaded, but only when there's a
+  // scored offer on the board.
+  const scored = open.some(
+    (o) => o.stage === 'OFFER' && Object.keys(o.offerScores ?? {}).length > 0,
+  );
+  const settings = useOfferFields(scored).data;
+  const overallOf = (o: Opportunity) =>
+    settings && o.stage === 'OFFER'
+      ? offerOverall(o.offerScores, settings.fields, settings.weights)
+      : undefined;
 
   return (
     <>
@@ -139,6 +150,7 @@ function Board({
               <OpportunityCard
                 opportunity={o}
                 showMove
+                overall={overallOf(o)}
                 compare={
                   o.stage === 'OFFER' && (
                     <CompareCheckbox

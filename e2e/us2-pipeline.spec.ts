@@ -67,6 +67,7 @@ test.describe('Pipeline (US2)', { tag: '@pipeline' }, () => {
 
     // Closed opportunities stay on the board, in the Closed column (feature 004).
     await page.goto('/');
+    await page.getByRole('button', { name: /^Closed/ }).click();
     await expect(
       page.getByRole('region', { name: /^Closed/ }).getByRole('article', { name: 'Acme' }),
     ).toContainText('Rejected');

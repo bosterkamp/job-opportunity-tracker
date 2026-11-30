@@ -6,6 +6,13 @@
   gap: var(--space-3);
 }
 
+/* The Closed column folded: the open stages share the width, and Closed takes only what its
+   heading needs. */
+.boardClosedFolded {
+  composes: board;
+  grid-template-columns: repeat(var(--open-columns), minmax(0, 1fr)) auto;
+}
+
 .column {
   display: grid;
   align-content: start;
@@ -16,11 +23,74 @@
   border: 1px solid var(--color-border);
 }
 
+.columnFolded {
+  composes: column;
+  align-self: start;
+}
+
+.columnBody {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.columnBody[hidden] {
+  display: none;
+}
+
 .columnTitle {
   display: flex;
   justify-content: space-between;
   margin: 0 0 var(--space-1);
   font-size: var(--text-base);
+}
+
+/* The Closed column's heading, a button that folds and unfolds it. */
+.fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  margin: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.fold:hover {
+  background: var(--color-surface);
+}
+
+.fold .count {
+  margin-inline-start: auto;
+}
+
+/* A triangle drawn in CSS, so it isn't part of the heading's text: right when folded, down when
+   open. */
+.fold::before {
+  content: '';
+  flex: none;
+  border: 5px solid transparent;
+  border-inline-start: 7px solid var(--color-text-muted);
+  border-inline-end-width: 0;
+  transition: transform 0.15s;
+}
+
+.fold[aria-expanded='true']::before {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold::before {
+    transition: none;
+  }
 }
 
 .count {

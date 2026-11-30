@@ -76,6 +76,9 @@ function serve(items = opps, closed: typeof opps = []) {
   });
 }
 
+// The Closed column starts folded on a wide screen.
+const unfoldClosed = () => userEvent.click(screen.getByRole('button', { name: /^Closed/ }));
+
 const cardNames = (container: HTMLElement) =>
   within(container)
     .queryAllByRole('article')
@@ -267,7 +270,7 @@ describe('the interview count (feature 005)', { tags: ['interview'] }, () => {
     );
     renderApp('/');
 
-    await screen.findByRole('article', { name: 'Closed Co' });
+    await userEvent.click(await screen.findByRole('button', { name: /^Closed/ }));
     expect(badge('Closed Co')).toBe('2 completed interviews');
   });
 });
@@ -329,6 +332,7 @@ describe('the Closed column', () => {
 
     const column = await screen.findByRole('region', { name: 'Closed2' });
     expect(screen.getAllByRole('region').at(-1)).toBe(column);
+    await unfoldClosed();
     expect(cardNames(column)).toEqual(['Wayne', 'Umbrella']);
     const umbrella = within(column).getByRole('article', { name: 'Umbrella' });
     expect(umbrella).toHaveTextContent('Rejected');
@@ -352,6 +356,55 @@ describe('the Closed column', () => {
     expect(cardNames(screen.getByRole('tabpanel'))).toEqual(['Wayne', 'Umbrella']);
   });
 
+  it('starts folded on a wide screen, and its heading unfolds and folds it', async () => {
+    setWideScreen(true);
+    serve(opps, closedOpps);
+    renderApp('/');
+
+    const column = await screen.findByRole('region', { name: 'Closed2' });
+    const fold = within(column).getByRole('button', { name: 'Closed2' });
+    // Folded: the count shows, the cards don't, and the column takes only what it needs.
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    expect(cardNames(column)).toEqual([]);
+    expect(column.className).toMatch(/columnFolded/);
+    expect(document.querySelector('[data-board]')?.className).toMatch(/boardClosedFolded/);
+    const cards = document.getElementById(fold.getAttribute('aria-controls') ?? '');
+    expect(cards).not.toBeVisible();
+    expect(column).toContainElement(cards);
+
+    await userEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'true');
+    expect(cardNames(column)).toEqual(['Wayne', 'Umbrella']);
+    expect(cards).toBeVisible();
+    expect(column.className).not.toMatch(/columnFolded/);
+    expect(document.querySelector('[data-board]')?.className).not.toMatch(/boardClosedFolded/);
+
+    await userEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    expect(cardNames(column)).toEqual([]);
+    // The open stages have no fold of their own.
+    expect(document.querySelectorAll('[aria-controls$="-cards"]')).toHaveLength(1);
+  });
+
+  it("isn't folded when the stage filter shows Closed alone", async () => {
+    setWideScreen(true);
+    serve(opps, closedOpps);
+    renderApp('/?stage=CLOSED');
+
+    await screen.findByRole('article', { name: 'Umbrella' });
+    expect(screen.queryByRole('button', { name: /^Closed/ })).not.toBeInTheDocument();
+    expect(document.querySelector('[data-board]')?.className).not.toMatch(/boardClosedFolded/);
+  });
+
+  it('is folded only on a wide screen: the Closed tab already keeps them aside', async () => {
+    serve(opps, closedOpps);
+    renderApp('/');
+
+    await userEvent.click(await screen.findByRole('tab', { name: 'Closed (2)' }));
+    expect(cardNames(screen.getByRole('tabpanel'))).toEqual(['Wayne', 'Umbrella']);
+    expect(screen.queryByRole('button', { name: /^Closed/ })).not.toBeInTheDocument();
+  });
+
   it('says when nothing is closed yet', async () => {
     setWideScreen(true);
     serve();
@@ -367,6 +420,7 @@ describe('the Closed column', () => {
     renderApp('/?q=umb');
 
     const column = await screen.findByRole('region', { name: 'Closed1' });
+    await unfoldClosed();
     expect(cardNames(column)).toEqual(['Umbrella']);
 
     await userEvent.clear(screen.getByLabelText('Search'));
@@ -632,6 +686,74 @@ describe('Overview toolbar', () => {
         expect(card).not.toHaveTextContent('Offer $');
         expect(card.querySelector('[class*="offerSalary"]')).toBeNull();
       }
+    });
+
+    describe("an offer's overall score", () => {
+      const at = '2026-11-20T15:00:00.000Z';
+      const offer = { baseSalary: 165_000, createdAt: at, updatedAt: at };
+      // Base salary counts three times (Critical), equity once: (5×3 + 2) / 4 = 4.25.
+      const scores = { baseSalary: 5, equity: 2 };
+      const settings = () =>
+        jsonResponse(200, { fields: [], removed: [], weights: { baseSalary: 3 }, version: 1 });
+
+      it('shows it on an Offer card, weighted as on the comparison', async () => {
+        setWideScreen(true);
+        mockApi({
+          'GET /opportunities?status=OPEN': listOf([
+            anOpportunity({
+              id: 'o',
+              company: 'Scored',
+              stage: 'OFFER',
+              offer,
+              offerScores: scores,
+            }),
+            anOpportunity({ id: 'u', company: 'Unscored', stage: 'OFFER', offer }),
+            // Scores kept after moving back out of Offer don't show.
+            anOpportunity({
+              id: 'b',
+              company: 'MovedBack',
+              stage: 'INTERVIEWING',
+              offer,
+              offerScores: scores,
+            }),
+          ]),
+          'GET /offer-fields': settings,
+        });
+        renderApp('/');
+
+        const scored = await screen.findByRole('article', { name: 'Scored' });
+        expect(await within(scored).findByText('4.3 · Good')).toBeInTheDocument();
+        expect(within(scored).getByText('4.3 · Good').parentElement).toHaveTextContent(
+          'Score 4.3 · Good',
+        );
+        expect(within(scored).getByText('4.3 · Good').parentElement?.className).toMatch(/overall/);
+        for (const name of ['Unscored', 'MovedBack']) {
+          const card = screen.getByRole('article', { name });
+          expect(card).not.toHaveTextContent('Score');
+          expect(card.querySelector('[class*="overall"]')).toBeNull();
+        }
+      });
+
+      it("doesn't load the settings without a scored offer on the board", async () => {
+        setWideScreen(true);
+        const fetch = mockApi({
+          'GET /opportunities?status=OPEN': listOf([
+            anOpportunity({ id: 'u', company: 'Unscored', stage: 'OFFER', offer }),
+            anOpportunity({ id: 'b', company: 'MovedBack', stage: 'APPLIED', offerScores: scores }),
+          ]),
+          'GET /offer-fields': settings,
+        });
+        renderApp('/');
+
+        await screen.findByRole('article', { name: 'Unscored' });
+        const asked = fetch.mock.calls.map(([input]) =>
+          input instanceof Request ? input.url : input.toString(),
+        );
+        expect(asked.some((url) => url.includes('/offer-fields'))).toBe(false);
+        // The board did load, so the missing settings request is a real absence.
+        expect(asked.some((url) => url.includes('/opportunities?status=OPEN'))).toBe(true);
+        expect(screen.queryByText(/ · Good/)).not.toBeInTheDocument();
+      });
     });
 
     it('filters by an amount and says how many have no salary', async () => {

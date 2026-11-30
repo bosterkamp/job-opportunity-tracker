@@ -89,6 +89,13 @@
   font-weight: 600;
 }
 
+/* The offer's overall score: its label, then the score's own badge. */
+.overall {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 /* The offer's amount, a single figure: a pill in the accent colour so it stands apart from a
    posted range. */
 .offerSalary {
