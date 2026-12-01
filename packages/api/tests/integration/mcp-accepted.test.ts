@@ -140,8 +140,8 @@ describe('get_accepted_offer', () => {
           { name: 'Give notice', done: false, viaClaude: false },
         ],
         leads: [
-          { name: 'Avery Kim', thanked: false },
-          { name: 'Dana Reyes', thanked: false },
+          { name: 'Avery Kim', thanked: false, noThanksNeeded: false },
+          { name: 'Dana Reyes', thanked: false, noThanksNeeded: false },
         ],
         others: [
           {
@@ -247,6 +247,45 @@ describe('update_wrap_up', () => {
     }
   });
 
+  it('marks a lead as needing no thanks, through Claude, which a thank-you replaces', async () => {
+    const t = await setup();
+    try {
+      const { dana } = await seeded(t);
+      expect(
+        (await t.call('update_wrap_up', { lead: 'Dana Reyes', noThanksNeeded: true }))
+          .structuredContent,
+      ).toEqual({ lead: { name: 'Dana Reyes', noThanksNeeded: true } });
+      const leads = (await t.call('list_leads')).structuredContent?.leads as Json[];
+      expect(leads.find((l) => l.id === dana.id)).toMatchObject({
+        thanked: false,
+        noThanksNeeded: true,
+      });
+      const stored = (await t.viaWeb('GET', '/leads')).items as Json[];
+      expect(stored.find((l) => l.id === dana.id)?.noThanksNeeded).toEqual({
+        at: '2026-11-28T15:00:00.000Z',
+        via: 'CLAUDE',
+      });
+      const accepted = (await t.call('get_accepted_offer')).structuredContent;
+      expect(accepted?.progress).toEqual({ done: 1, total: 7 });
+      expect(accepted?.leads).toContainEqual({
+        name: 'Dana Reyes',
+        thanked: false,
+        noThanksNeeded: true,
+      });
+
+      await t.call('update_wrap_up', { lead: 'Dana Reyes', thanked: true });
+      const after = (await t.viaWeb('GET', '/leads')).items as Json[];
+      expect(after.find((l) => l.id === dana.id)).not.toHaveProperty('noThanksNeeded');
+      await t.call('update_wrap_up', { lead: 'Dana Reyes', thanked: false });
+      expect((await t.call('get_accepted_offer')).structuredContent?.progress).toEqual({
+        done: 0,
+        total: 7,
+      });
+    } finally {
+      await t.close();
+    }
+  });
+
   it('refuses unknown names with the names there are, and anything but one pair', async () => {
     const t = await setup();
     try {
@@ -257,7 +296,8 @@ describe('update_wrap_up', () => {
       expect(refusal(await t.call('update_wrap_up', { lead: 'Sam', thanked: true }))).toBe(
         'VALIDATION_ERROR: Unknown lead: Sam. Leads that helped are Avery Kim, Dana Reyes.',
       );
-      const pair = 'VALIDATION_ERROR: Give either item with done, or lead with thanked';
+      const pair =
+        'VALIDATION_ERROR: Give either item with done, or lead with thanked or noThanksNeeded';
       for (const args of [
         {},
         { item: 'Give notice' },
@@ -265,6 +305,10 @@ describe('update_wrap_up', () => {
         { item: 'Give notice', done: true, lead: 'Dana Reyes', thanked: true },
         { item: 'Give notice', done: true, lead: 'Dana Reyes' },
         { lead: 'Dana Reyes', thanked: true, item: 'Give notice' },
+        // Both decisions at once, or one with an item.
+        { lead: 'Dana Reyes', thanked: true, noThanksNeeded: false },
+        { item: 'Give notice', done: true, noThanksNeeded: true },
+        { item: 'Give notice', done: true, thanked: true },
       ]) {
         expect(refusal(await t.call('update_wrap_up', args))).toBe(pair);
       }
@@ -302,6 +346,7 @@ describe('update_wrap_up', () => {
         'done',
         'lead',
         'thanked',
+        'noThanksNeeded',
       ]);
       expect(tool?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
       expect(tools.find((x) => x.name === 'get_accepted_offer')?.annotations).toMatchObject({

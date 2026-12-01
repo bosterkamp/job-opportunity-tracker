@@ -201,6 +201,11 @@ test.describe('accepting an offer', { tag: '@accepted' }, () => {
       await expectNoPageScroll(page);
       await expectNoViolations(page);
 
+      // None start ticked; tick all three.
+      await expect(others.getByRole('button', { name: 'Close selected' })).toBeDisabled();
+      for (const box of await others.getByRole('checkbox').all()) {
+        await box.check();
+      }
       await others.getByRole('button', { name: 'Close selected' }).click();
       await page
         .getByRole('alertdialog', { name: 'Close 3 opportunities?' })
@@ -211,7 +216,9 @@ test.describe('accepting an offer', { tag: '@accepted' }, () => {
 
       const leads = wrapUp.getByRole('group', { name: 'Thank the people who helped' });
       await leads.getByRole('checkbox', { name: 'Thanked Dana Reyes' }).check();
-      await leads.getByRole('checkbox', { name: 'Thanked Avery Kim' }).check();
+      // A decision not to thank one counts as done too.
+      await leads.getByRole('button', { name: 'No thanks needed for Avery Kim' }).click();
+      await expect(leads.getByText(/^No thanks needed \w{3} \d+, \d{4}$/)).toBeVisible();
       const items = wrapUp.getByRole('group', { name: 'Before you start' });
       for (const item of ['Sign the offer letter', 'Background check', 'Give notice']) {
         await items.getByRole('checkbox', { name: item }).check();
@@ -226,6 +233,9 @@ test.describe('accepting an offer', { tag: '@accepted' }, () => {
       );
       await page.goto('/leads');
       await expect(page.getByRole('checkbox', { name: 'Thanked Dana Reyes' })).toBeChecked();
+      await expect(page.getByRole('article', { name: 'Avery Kim' })).toContainText(
+        'No thanks needed',
+      );
       await page.goto('/');
       await expect(
         page.getByRole('region', { name: 'You got the job!' }).getByText('Wrap-up: 8 of 8 done'),

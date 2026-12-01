@@ -150,7 +150,9 @@ describe('wrapping up', () => {
       return group;
     });
     const boxes = within(others).getAllByRole('checkbox');
-    expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([true, true, true]);
+    // None start ticked: the owner picks which to close (2026-11-30).
+    expect(boxes.map((box) => (box as HTMLInputElement).checked)).toEqual([false, false, false]);
+    expect(within(others).getByRole('button', { name: 'Close selected' })).toBeDisabled();
     expect(boxes.map((box) => box.closest('label')?.textContent)).toEqual([
       'Applied Co, Senior Engineer · becomes Withdrawn',
       'Offer Co, Senior Engineer · becomes Declined',
@@ -159,8 +161,8 @@ describe('wrapping up', () => {
     expect(within(others).getByRole('link', { name: 'Closed After' })).toBeInTheDocument();
     expect(others).toHaveTextContent('Closed After · Withdrawn');
     expect(others).not.toHaveTextContent('Closed Before');
-    // 0 items ticked, 1 of 2 leads thanked, 1 of 4 others closed.
-    expect(within(section).getByText('2 of 9 done')).toBeInTheDocument();
+    // 0 of 3 items ticked, 1 of 3 leads thanked (linked or not), 1 of 4 others closed.
+    expect(within(section).getByText('2 of 10 done')).toBeInTheDocument();
   });
 
   it('closes the ones picked, after asking, each by a stage change, and names any that failed', async () => {
@@ -183,9 +185,9 @@ describe('wrapping up', () => {
       },
     });
     const others = await waitFor(() => part(section, 'Close the rest of your search'));
-    const offerCo = await within(others).findByRole('checkbox', { name: /Offer Co/ });
-    await userEvent.click(offerCo);
-    expect(offerCo).not.toBeChecked();
+    await userEvent.click(await within(others).findByRole('checkbox', { name: /Applied Co/ }));
+    await userEvent.click(within(others).getByRole('checkbox', { name: /Stage Co/ }));
+    expect(within(others).getByRole('checkbox', { name: /Offer Co/ })).not.toBeChecked();
 
     await userEvent.click(within(others).getByRole('button', { name: 'Close selected' }));
 
@@ -225,10 +227,19 @@ describe('wrapping up', () => {
   it('can be cancelled before anything closes', async () => {
     const { section } = await openPage();
     const others = await waitFor(() => part(section, 'Close the rest of your search'));
-    await userEvent.click(await within(others).findByRole('button', { name: 'Close selected' }));
+    await userEvent.click(await within(others).findByRole('checkbox', { name: /Applied Co/ }));
+    await userEvent.click(within(others).getByRole('button', { name: 'Close selected' }));
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(within(others).getByRole('button', { name: 'Close selected' })).toHaveFocus();
+  });
+
+  it('has no Close selected when every other one is already closed', async () => {
+    const { section } = await openPage({ open: [], closed: [won(), closedAfter, closedBefore] });
+    const others = part(section, 'Close the rest of your search');
+    expect(await within(others).findByRole('link', { name: 'Closed After' })).toBeInTheDocument();
+    expect(within(others).queryByRole('checkbox')).toBeNull();
+    expect(within(others).queryByRole('button', { name: 'Close selected' })).toBeNull();
   });
 
   it('says "Nothing left open" with nothing to close, and no button', async () => {
@@ -240,12 +251,12 @@ describe('wrapping up', () => {
 });
 
 describe('thanking the people who helped', () => {
-  it('lists each lead who helped once, and saves a tick on its own', async () => {
+  it('lists every networking lead, linked or not, and saves a tick on its own', async () => {
     const patched: unknown[] = [];
     let danaThanked: object | undefined;
     const leads = () => [
       lead('l1', 'Dana Reyes', true, danaThanked),
-      lead('l2', 'Avery Kim', true, { at: AT }),
+      lead('l2', 'Avery Kim', true, { at: AT, via: 'CLAUDE' }),
       lead('l3', 'Never Linked', false),
     ];
     const { section } = await openPage({
@@ -262,19 +273,121 @@ describe('thanking the people who helped', () => {
     const group = part(section, 'Thank the people who helped');
     const dana = await within(group).findByRole('checkbox', { name: 'Thanked Dana Reyes' });
     expect(dana).not.toBeChecked();
-    expect(dana.closest('label')).toHaveTextContent('Dana Reyes · Thanked');
-    expect(within(group).getByRole('checkbox', { name: 'Thanked Avery Kim' })).toBeChecked();
-    expect(within(group).queryByRole('checkbox', { name: /Never Linked/ })).not.toBeInTheDocument();
+    // Before it's ticked, just the name: no "Thanked" yet, and not greyed (owner, 2026-11-30).
+    const danaRow = dana.closest('li') as HTMLElement;
+    expect(dana.closest('label')).toHaveTextContent(/^Dana Reyes$/);
+    expect(danaRow).not.toHaveTextContent('Thanked');
+    expect(dana.closest('label')?.className).not.toMatch(/checkDone/);
+    // Once ticked: greyed, with "Thanked" and the date after the name.
+    const avery = within(group).getByRole('checkbox', { name: 'Thanked Avery Kim' });
+    expect(avery).toBeChecked();
+    expect(avery.closest('li')?.textContent).toBe(
+      `Avery KimThanked ${formatDate(AT)} · via Claude`,
+    );
+    expect(avery.closest('label')?.className).toMatch(/checkDone/);
+    // Not linked to any opportunity, and still listed (owner, 2026-11-30).
+    expect(within(group).getByRole('checkbox', { name: 'Thanked Never Linked' })).not.toBeChecked();
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(3);
 
     await userEvent.click(dana);
 
     expect(dana).toBeChecked();
+    // "Thanked" at once, and its date once the save is back.
+    expect(danaRow).toHaveTextContent('Thanked');
+    expect(dana.closest('label')?.className).toMatch(/checkDone/);
     expect(patched).toEqual([{ thanked: true }]);
-    await waitFor(() => expect(within(section).getByText('3 of 9 done')).toBeInTheDocument());
+    await waitFor(() => expect(within(section).getByText('3 of 10 done')).toBeInTheDocument());
+    await waitFor(() => expect(danaRow).toHaveTextContent(`Dana ReyesThanked ${formatDate(AT)}`));
+    expect(danaRow).not.toHaveTextContent('via Claude');
   });
 
-  it('says so when no lead helped', async () => {
-    const { section } = await openPage({ leads: [lead('l3', 'Never Linked', false)] });
+  it('records that a lead needs no thanks, greyed with the date, and undoes it', async () => {
+    const patched: unknown[] = [];
+    let sam: object = lead('l3', 'Never Linked', false);
+    const { section } = await openPage({
+      leads: [lead('l3', 'Never Linked', false)],
+      routes: {
+        'GET /leads': () => jsonResponse(200, { items: [sam] }),
+        'PATCH /leads/l3': ({ body }) => {
+          patched.push(body);
+          const skip = (body as { noThanksNeeded?: boolean }).noThanksNeeded;
+          sam = {
+            ...lead('l3', 'Never Linked', false),
+            ...(skip && { noThanksNeeded: { at: AT } }),
+          };
+          return jsonResponse(200, sam);
+        },
+      },
+    });
+    const group = part(section, 'Thank the people who helped');
+    const box = await within(group).findByRole('checkbox', { name: 'Thanked Never Linked' });
+    const row = box.closest('li') as HTMLElement;
+    await within(section).findByText('1 of 8 done');
+
+    await userEvent.click(
+      within(row).getByRole('button', { name: 'No thanks needed for Never Linked' }),
+    );
+    // At once: greyed, and the choice gone; its date once the save is back.
+    expect(row).toHaveTextContent('No thanks needed');
+    expect(box.closest('label')?.className).toMatch(/checkDone/);
+    expect(box).not.toBeChecked();
+    expect(patched).toEqual([{ noThanksNeeded: true }]);
+    await waitFor(() =>
+      expect(row.textContent).toBe(`Never LinkedNo thanks needed ${formatDate(AT)}Undo`),
+    );
+    expect(within(section).getByText('2 of 8 done')).toBeInTheDocument();
+    expect(
+      within(row).queryByRole('button', { name: 'No thanks needed for Never Linked' }),
+    ).toBeNull();
+
+    await userEvent.click(
+      within(row).getByRole('button', { name: 'Undo no thanks needed for Never Linked' }),
+    );
+    expect(patched).toEqual([{ noThanksNeeded: true }, { noThanksNeeded: false }]);
+    expect(
+      await within(row).findByRole('button', { name: 'No thanks needed for Never Linked' }),
+    ).toBeInTheDocument();
+    expect(box.closest('label')?.className).not.toMatch(/checkDone/);
+    await waitFor(() => expect(within(section).getByText('1 of 8 done')).toBeInTheDocument());
+  });
+
+  it('thanks a lead that needed none, replacing the decision', async () => {
+    const patched: unknown[] = [];
+    const skipped = {
+      ...lead('l3', 'Never Linked', false),
+      noThanksNeeded: { at: AT, via: 'CLAUDE' as const },
+    };
+    let saved: object = skipped;
+    const { section } = await openPage({
+      leads: [skipped],
+      routes: {
+        // The leads reload after the save, with the new decision.
+        'GET /leads': () => jsonResponse(200, { items: [saved] }),
+        'PATCH /leads/l3': ({ body }) => {
+          patched.push(body);
+          saved = lead('l3', 'Never Linked', false, { at: AT });
+          return jsonResponse(200, saved);
+        },
+      },
+    });
+    const group = part(section, 'Thank the people who helped');
+    const box = await within(group).findByRole('checkbox', { name: 'Thanked Never Linked' });
+    const row = box.closest('li') as HTMLElement;
+    expect(row).toHaveTextContent(`No thanks needed ${formatDate(AT)} · via Claude`);
+    expect(within(row).queryByRole('button', { name: /^No thanks needed for/ })).toBeNull();
+
+    await userEvent.click(box);
+    expect(box).toBeChecked();
+    expect(row).toHaveTextContent('Thanked');
+    expect(row).not.toHaveTextContent('No thanks needed');
+    expect(within(row).queryByRole('button', { name: /^Undo/ })).toBeNull();
+    expect(patched).toEqual([{ thanked: true }]);
+    await waitFor(() => expect(row.textContent).toBe(`Never LinkedThanked ${formatDate(AT)}`));
+    expect(box).toBeChecked();
+  });
+
+  it('says so when there are no networking leads', async () => {
+    const { section } = await openPage({ leads: [] });
     expect(
       await within(part(section, 'Thank the people who helped')).findByText(
         'No networking leads to thank',
@@ -433,6 +546,62 @@ describe('before you start', () => {
     const row = within(items(section)).getByRole('checkbox', { name: 'Give notice' }).closest('li');
     expect(row).toHaveTextContent('via Claude');
   });
+
+  it('greys a ticked item and drops its Rename and Remove, until it is unticked', async () => {
+    const saved = (done: boolean) =>
+      won({ wrapUp: { items: [{ id: 'notice', name: 'Give notice', done }], version: 2 } });
+    const { section } = await openPage({
+      opportunity: won({
+        wrapUp: { items: [{ id: 'notice', name: 'Give notice', done: false }], version: 1 },
+      }),
+      routes: {
+        'PATCH /opportunities/won/wrap-up': ({ body }) =>
+          jsonResponse(
+            200,
+            saved((body as { items: { done: boolean }[] }).items[0]?.done ?? false),
+          ),
+      },
+    });
+    const list = items(section);
+    const box = within(list).getByRole('checkbox', { name: 'Give notice' });
+    expect(box.closest('label')?.className).not.toMatch(/checkDone/);
+    expect(within(list).getByRole('button', { name: 'Rename Give notice' })).toBeInTheDocument();
+
+    await userEvent.click(box);
+    expect(box).toBeChecked();
+    expect(box.closest('label')?.className).toMatch(/checkDone/);
+    expect(within(list).queryByRole('button', { name: 'Rename Give notice' })).toBeNull();
+    expect(within(list).queryByRole('button', { name: 'Remove Give notice' })).toBeNull();
+
+    await userEvent.click(box);
+    expect(box).not.toBeChecked();
+    expect(await within(list).findByRole('button', { name: 'Remove Give notice' })).toBeEnabled();
+    expect(box.closest('label')?.className).not.toMatch(/checkDone/);
+  });
+});
+
+describe('the look of the checklist', () => {
+  it('draws the progress as a bar, and makes Close selected the main button', async () => {
+    const { section } = await openPage();
+    await within(section).findByText('2 of 10 done');
+    const fill = section.querySelector('[class*="fill"]') as HTMLElement;
+    expect(fill.style.width).toBe('20%');
+    expect(fill.parentElement).toHaveAttribute('aria-hidden', 'true');
+    const others = part(section, 'Close the rest of your search');
+    const close = await within(others).findByRole('button', { name: 'Close selected' });
+    expect(close.className).toMatch(/primary/);
+  });
+
+  it('draws an empty bar with nothing to do', async () => {
+    const { section } = await openPage({
+      open: [],
+      closed: [won()],
+      leads: [],
+      opportunity: won({ wrapUp: { items: [], version: 1 } }),
+    });
+    await within(section).findByText('0 of 0 done');
+    expect((section.querySelector('[class*="fill"]') as HTMLElement).style.width).toBe('0%');
+  });
 });
 
 describe('the Leads page', () => {
@@ -464,10 +633,29 @@ describe('the Leads page', () => {
     expect(avery).toHaveTextContent(`Thanked · ${formatDate(AT)}`);
     expect(avery).not.toHaveTextContent('via Claude');
     expect(screen.getByRole('checkbox', { name: 'Thanked Never Linked' })).not.toBeChecked();
+    expect(screen.getByRole('article', { name: 'Never Linked' })).not.toHaveTextContent(
+      'No thanks needed',
+    );
 
     await userEvent.click(dana);
 
     expect(patched).toEqual([{ thanked: false }]);
+  });
+});
+
+describe('the Leads page, no thanks needed', () => {
+  it('says when no thanks are needed, with the date, and has no button for it', async () => {
+    mockApi({
+      'GET /leads': () =>
+        jsonResponse(200, {
+          items: [{ ...lead('l3', 'Sam Ortiz', false), noThanksNeeded: { at: AT, via: 'CLAUDE' } }],
+        }),
+    });
+    renderApp('/leads');
+    const sam = await screen.findByRole('article', { name: 'Sam Ortiz' });
+    expect(sam).toHaveTextContent(`Thanked · No thanks needed ${formatDate(AT)} · via Claude`);
+    expect(within(sam).getByRole('checkbox', { name: 'Thanked Sam Ortiz' })).not.toBeChecked();
+    expect(within(sam).queryByRole('button', { name: /No thanks needed/ })).toBeNull();
   });
 });
 
@@ -486,13 +674,18 @@ describe('the checklist, more', () => {
     await waitFor(() => expect(scroll).toHaveBeenCalled());
   });
 
-  it('ticks an opportunity back after unticking it', async () => {
+  it('unticks an opportunity after ticking it, and closes every one ticked', async () => {
     const { section } = await openPage();
     const others = part(section, 'Close the rest of your search');
     const box = await within(others).findByRole('checkbox', { name: /Applied Co/ });
     await userEvent.click(box);
-    await userEvent.click(box);
     expect(box).toBeChecked();
+    await userEvent.click(box);
+    expect(box).not.toBeChecked();
+    expect(within(others).getByRole('button', { name: 'Close selected' })).toBeDisabled();
+    for (const each of within(others).getAllByRole('checkbox')) {
+      await userEvent.click(each);
+    }
     await userEvent.click(within(others).getByRole('button', { name: 'Close selected' }));
     expect(screen.getByRole('alertdialog', { name: 'Close 3 opportunities?' })).toBeInTheDocument();
   });
@@ -565,17 +758,17 @@ describe('thanking, when the save fails', () => {
 });
 
 describe('closing the others, in detail', () => {
-  it('links each one closed since, and disables Close with nothing picked', async () => {
+  it('links each one closed since, and disables Close until one is picked', async () => {
     const { section } = await openPage();
     const others = part(section, 'Close the rest of your search');
     expect(await within(others).findByRole('link', { name: 'Closed After' })).toHaveAttribute(
       'href',
       '/opportunities/d',
     );
-    for (const box of within(others).getAllByRole('checkbox')) {
-      await userEvent.click(box);
-    }
-    expect(within(others).getByRole('button', { name: 'Close selected' })).toBeDisabled();
+    const close = within(others).getByRole('button', { name: 'Close selected' });
+    expect(close).toBeDisabled();
+    await userEvent.click(within(others).getByRole('checkbox', { name: /Offer Co/ }));
+    expect(close).toBeEnabled();
   });
 
   it('asks about one in the singular, says "Closing…" while it works, and shows no error after', async () => {
@@ -585,7 +778,8 @@ describe('closing the others, in detail', () => {
       routes: { 'POST /opportunities/a/stage-changes': () => reply.promise },
     });
     const others = part(section, 'Close the rest of your search');
-    await userEvent.click(await within(others).findByRole('button', { name: 'Close selected' }));
+    await userEvent.click(await within(others).findByRole('checkbox', { name: /Applied Co/ }));
+    await userEvent.click(within(others).getByRole('button', { name: 'Close selected' }));
     const confirm = screen.getByRole('alertdialog', { name: 'Close 1 opportunity?' });
     // Focus stays in the dialog.
     const close = within(confirm).getByRole('button', { name: 'Close 1 opportunity' });

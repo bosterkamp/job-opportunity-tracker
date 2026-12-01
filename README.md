@@ -216,8 +216,8 @@ salary range: **Add offer** opens a page with the base salary, bonus %, sign-on 
 401k, insurance, location and work arrangement, title, role, PTO, leadership, culture, start
 date and respond-by date, all optional, plus your own **custom fields** (such as "Commute"),
 which every offer shares and which you add, rename, reorder and remove on **Settings**. Each saved change is kept in the offer's history ("Base salary:
-160,000 → 170,000"). The **Offers** page lists every offer, open or closed, and every
-opportunity in the Offer stage; tick two or three there, or on the board's Offer column, and
+160,000 → 170,000"). The **Offers** page lists every open opportunity with an offer or in
+the Offer stage (closed ones, such as a declined offer, are in the Archive); tick two or three there, or on the board's Offer column, and
 **Compare** shows them side by side. On the comparison you score each detail from 0 (not
 offered) to 5 (best); each score shows its number and word ("4 · Good") on a tinted cell, every
 tint at least 4.5:1 with its text in light and dark mode, and each offer's overall score is the
@@ -236,16 +236,17 @@ Offers, Archive, Settings. Design: [specs/014-offer-weights/](specs/014-offer-we
 **Accepting an offer** is the win, so it plays like the end of a game: "You got the job!" fills
 the screen, with the synthwave sun rising over the grid and confetti (still, with reduced
 motion), the company and title, "You start Dec 27, in 29 days", and the recap of the search:
-how long it took, opportunities tracked, applications, interviews held, offers, and the
-networking leads who helped. "Celebrate again" plays it as often as you like; each play is
+how long it took, opportunities tracked, applications, interviews held, offers, and your
+networking leads. "Celebrate again" plays it as often as you like; each play is
 counted ("Celebration #7") and shows one of 20 lines, in a random order with none repeated
 within 20 plays. An acceptance made through Claude plays once when you next open the app. The
 overview then leads with a trophy card ("Starting Dec 27, in 29 days", how often it has been
 celebrated, and the wrap-up's progress) above a board headed "Wrapping up your search", and the
 Archive lists accepted opportunities first. On the accepted opportunity, **Wrap up your
 search** closes the rest of the search in one step (Declined for those with an offer, Withdrawn
-for the others, each an ordinary stage change), ticks off thanking the leads who helped, and
-lists what's left before you start: "Sign the offer letter", "Background check", "Give notice"
+for the others, each an ordinary stage change), ticks off thanking every networking lead
+(linked to an opportunity or not), or records that a lead needs no thanks, and lists what's left
+before you start: "Sign the offer letter", "Background check", "Give notice"
 and your own items. Design: [specs/015-accepted-offer/](specs/015-accepted-offer/).
 
 ## Architecture
@@ -384,6 +385,7 @@ erDiagram
         string partitionKey PK "LEAD#id"
         string sortKey "LEAD"
         map thanked "when, once the owner got the job"
+        map noThanksNeeded "when the owner decided not to thank them"
     }
     LEAD_NOTE {
         string partitionKey PK "LEAD#id"
@@ -476,7 +478,7 @@ add or change interviews (past or upcoming, with their details and interviewers)
 and change networking leads and link opportunities to
 them, read, add and change the notes on a lead, list, record, change and score offers, add or
 rename the custom offer fields, set how much each detail counts, read the accepted offer with
-the recap and the wrap-up checklist, tick its items and mark leads thanked, and draft thank-you
+the recap and the wrap-up checklist, tick its items and mark leads thanked (or needing no thanks), and draft thank-you
 notes (which it doesn't save). It can't delete anything, including interviews, leads,
 notes, offers and custom fields. Changes made through Claude are marked "via Claude" in the web app. Design: [specs/003-mcp-server/](specs/003-mcp-server/).
 

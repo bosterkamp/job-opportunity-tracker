@@ -34,7 +34,6 @@ const ATTRIBUTES = [
   'title',
   'stage',
   'createdAt',
-  'leadId',
   'offer',
   'interviewCount',
   'interviewTimes',
@@ -42,6 +41,7 @@ const ATTRIBUTES = [
   'changedAt',
   'name',
   'thanked',
+  'noThanksNeeded',
 ];
 const NAMES = Object.fromEntries(ATTRIBUTES.map((attribute, i) => [`#a${i}`, attribute]));
 const PROJECTION = Object.keys(NAMES).join(', ');
@@ -95,7 +95,6 @@ export function createRecapRepo(
           stage: item.stage as Stage,
           createdAt: item.createdAt as string,
           stages: history.map((change) => change.toStage),
-          ...(typeof item.leadId === 'string' && { leadId: item.leadId }),
           ...(offer && { offer }),
           ...(offer?.startDate && { startDate: offer.startDate }),
           ...(typeof item.interviewCount === 'number' && { interviewCount: item.interviewCount }),
@@ -109,6 +108,7 @@ export function createRecapRepo(
         id: item.id as string,
         name: item.name as string,
         thanked: item.thanked !== undefined,
+        noThanksNeeded: item.noThanksNeeded !== undefined,
       }));
       return { opportunities, leads };
     },

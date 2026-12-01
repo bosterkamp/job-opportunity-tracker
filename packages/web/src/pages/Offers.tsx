@@ -22,25 +22,25 @@ import { formatOfferValue } from '../offerFormat';
 import styles from './Offers.module.css';
 import page from './Page.module.css';
 
-// Every opportunity with an offer, or in the Offer stage, open ones first (feature 013). Tick
-// two or three to compare them. The settings are loaded first, so each overall score is
-// weighted by how much each detail counts (feature 014) from the start.
+// Every open opportunity with an offer, or in the Offer stage (feature 013). Once one is
+// closed (declined, accepted or otherwise) it leaves this page for the Archive (owner,
+// 2026-11-30). Tick two or three to compare them. The settings are loaded first, so each
+// overall score is weighted by how much each detail counts (feature 014) from the start.
 export function OffersPage() {
   const open = useOpportunities('OPEN');
-  const closed = useOpportunities('CLOSED');
   const settings = useOfferFields();
-  const offers =
-    open.data && closed.data && settings.data
-      ? [...open.data, ...closed.data].filter(isOffer)
-      : undefined;
+  const offers = open.data && settings.data ? open.data.filter(isOffer) : undefined;
 
   return (
     <>
       <h2>Offers</h2>
-      <QueryState what="your offers" {...combineQueries([open, closed, settings])} />
+      <QueryState what="your offers" {...combineQueries([open, settings])} />
       {offers?.length === 0 && (
         <div className={page.empty}>
-          <p>No offers yet. Add one from an opportunity's page, or move one to the Offer stage.</p>
+          <p>
+            No open offers. Add one from an opportunity's page, or move one to the Offer stage.
+            Closed ones are in the <Link to="/archive">Archive</Link>.
+          </p>
         </div>
       )}
       {offers && offers.length > 0 && settings.data && (

@@ -56,12 +56,28 @@ const summary = ({ id, company, title, stage, status }: Opportunity): LeadOpport
   status,
 });
 
-// "Thanked" as stored (feature 015): when, and whether through Claude; false removes it.
-function leadUpdate({ thanked, ...rest }: LeadPatch, at: string, via?: Via): LeadUpdate {
-  if (thanked === undefined) {
-    return rest;
+// "Thanked" and "no thanks needed" as stored (feature 015): when, and whether through Claude;
+// false removes it. They're one decision, so setting either removes the other (2026-11-30).
+function leadUpdate(
+  { thanked, noThanksNeeded, ...rest }: LeadPatch,
+  at: string,
+  via?: Via,
+): LeadUpdate {
+  const mark = { at, ...(via && { via }) };
+  const update: LeadUpdate = { ...rest };
+  if (thanked !== undefined) {
+    update.thanked = thanked ? mark : null;
   }
-  return { ...rest, thanked: thanked ? { at, ...(via && { via }) } : null };
+  if (noThanksNeeded !== undefined) {
+    update.noThanksNeeded = noThanksNeeded ? mark : null;
+  }
+  if (thanked) {
+    update.noThanksNeeded = null;
+  }
+  if (noThanksNeeded) {
+    update.thanked = null;
+  }
+  return update;
 }
 
 // The networking leads (feature 010).

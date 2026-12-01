@@ -85,18 +85,25 @@ describe('the Offers page', () => {
     expect(await screen.findByRole('heading', { name: 'Offers' })).toBeInTheDocument();
   });
 
-  it('lists every offer, open and closed, and the Offer stage without one', async () => {
-    mockApi(lists());
+  it('lists every open offer and the Offer stage without one, but no closed one', async () => {
+    const fetch = mockApi(lists());
     renderApp('/offers');
 
     const list = await screen.findByRole('list', { name: 'Offers' });
     const rows = within(list).getAllByRole('listitem');
+    // Dune was declined: closed, so it's in the Archive, not here (owner, 2026-11-30).
     expect(rows.map((row) => within(row).getAllByRole('link')[0]?.textContent)).toEqual([
       'Acme',
       'Bolt',
       'Cove',
-      'Dune',
     ]);
+    expect(list).not.toHaveTextContent('Dune');
+    // The closed list isn't even asked for.
+    expect(
+      fetch.mock.calls.some(([input]) =>
+        (input instanceof Request ? input.url : input.toString()).includes('status=CLOSED'),
+      ),
+    ).toBe(false);
     await waitFor(() => expect(rows[0]).toHaveTextContent('Overall3.0 · Okay'));
     expect(rows[0]).toHaveTextContent('Staff Engineer');
     expect(rows[0]).toHaveTextContent('StageOffer');
@@ -112,9 +119,7 @@ describe('the Offers page', () => {
       'href',
       '/opportunities/c/offer',
     );
-    expect(rows[3]).toHaveTextContent('StageDeclined');
-    expect(rows[3]).toHaveTextContent('OverallNot scored');
-    expect(screen.queryByText(/No offers yet/)).toBeNull();
+    expect(screen.queryByText(/No open offers/)).toBeNull();
   });
 
   it('says when an offer has no base salary yet', async () => {
@@ -129,13 +134,15 @@ describe('the Offers page', () => {
     renderApp('/offers');
     const list = await screen.findByRole('list', { name: 'Offers' });
     expect(list).toHaveTextContent('Base salaryNot entered');
+    // Recorded, but nothing scored yet.
+    expect(list).toHaveTextContent('OverallNot scored');
   });
 
-  it('shows it is loading until both lists have loaded', async () => {
+  it('shows it is loading until the list and the settings have loaded', async () => {
     let finish: (response: Response) => void = () => undefined;
     mockApi({
       ...lists(),
-      'GET /opportunities?status=CLOSED': () =>
+      'GET /opportunities?status=OPEN': () =>
         new Promise<Response>((resolve) => {
           finish = resolve;
         }),
@@ -144,18 +151,18 @@ describe('the Offers page', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('Loading…');
     expect(screen.queryByRole('list', { name: 'Offers' })).toBeNull();
-    finish(jsonResponse(200, { items: [dune] }));
+    finish(jsonResponse(200, { items: [acme] }));
     expect(await screen.findByRole('list', { name: 'Offers' })).toBeInTheDocument();
     expect(screen.queryByText('Loading…')).toBeNull();
   });
 
-  it("says why when either list can't load, and tries that one again", async () => {
+  it("says why when the settings can't load, and tries them again", async () => {
     let failing = true;
     let calls = 0;
     let finish: (response: Response) => void = () => undefined;
     mockApi({
       ...lists(),
-      'GET /opportunities?status=CLOSED': () => {
+      'GET /offer-fields': () => {
         calls += 1;
         if (failing) {
           return jsonResponse(404, { code: 'NOT_FOUND', message: 'Down' });
@@ -172,11 +179,11 @@ describe('the Offers page', () => {
     const before = calls;
     failing = false;
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    // Nothing of that list is loaded, so the retry shows the loading state again.
+    // Nothing of the settings is loaded, so the retry shows the loading state again.
     expect(await screen.findByText('Loading…')).toBeInTheDocument();
     expect(calls).toBe(before + 1);
-    finish(jsonResponse(200, { items: [dune] }));
-    expect(await screen.findByRole('list', { name: 'Offers' })).toHaveTextContent('Dune');
+    finish(jsonResponse(200, FIELDS));
+    expect(await screen.findByRole('list', { name: 'Offers' })).toHaveTextContent('Acme');
   });
 
   it("tries the open list again when it's the one that failed", async () => {
@@ -196,19 +203,26 @@ describe('the Offers page', () => {
     expect(await screen.findByRole('list', { name: 'Offers' })).toHaveTextContent('Acme');
   });
 
-  it('says when there are none', async () => {
-    mockApi(lists([elm], []));
+  it('says when none are open, and that closed ones are in the Archive', async () => {
+    // Dune, declined, is closed.
+    mockApi(lists([elm], [dune]));
     renderApp('/offers');
-    expect(
-      await screen.findByText(
-        "No offers yet. Add one from an opportunity's page, or move one to the Offer stage.",
-      ),
-    ).toBeInTheDocument();
+    const empty = await screen.findByText(/^No open offers\./);
+    expect(empty).toHaveTextContent(
+      "No open offers. Add one from an opportunity's page, or move one to the Offer stage. " +
+        'Closed ones are in the Archive.',
+    );
+    expect(within(empty).getByRole('link', { name: 'Archive' })).toHaveAttribute(
+      'href',
+      '/archive',
+    );
     expect(screen.queryByRole('list', { name: 'Offers' })).toBeNull();
   });
 
   it('offers Compare for two or three, and no more than three', async () => {
-    mockApi({ ...lists(), ...details(acme, bolt, cove) });
+    // A fourth open one, to be held back once three are ticked.
+    const fir = anOpportunity({ id: 'f', company: 'Fir', title: 'Architect', stage: 'OFFER' });
+    mockApi({ ...lists([acme, bolt, cove, elm, fir]), ...details(acme, bolt, cove) });
     renderApp('/offers');
 
     await screen.findByRole('list', { name: 'Offers' });
@@ -225,10 +239,10 @@ describe('the Offers page', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Compare Cove, Lead' }));
     expect(screen.getByRole('link', { name: 'Compare 3' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('You can compare up to 3 offers');
-    expect(screen.getByRole('checkbox', { name: 'Compare Dune, Architect' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Compare Fir, Architect' })).toBeDisabled();
 
     await userEvent.click(screen.getByRole('checkbox', { name: 'Compare Cove, Lead' }));
-    expect(screen.getByRole('checkbox', { name: 'Compare Dune, Architect' })).toBeEnabled();
+    expect(screen.getByRole('checkbox', { name: 'Compare Fir, Architect' })).toBeEnabled();
     expect(screen.getByRole('status')).toHaveTextContent('');
 
     await userEvent.click(screen.getByRole('link', { name: 'Compare 2' }));

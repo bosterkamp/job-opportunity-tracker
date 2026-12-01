@@ -264,6 +264,10 @@ describe('wrapping up the others', () => {
       ),
     ).toEqual({ done: 4, total: 7 });
     expect(wrapUpProgress([{ done: false }], [], [])).toEqual({ done: 0, total: 1 });
+    // A lead needing no thanks is decided, so done too (2026-11-30).
+    expect(
+      wrapUpProgress([], [{ noThanksNeeded: { at: 'x' } }, { thanked: { at: 'x' } }, {}], []),
+    ).toEqual({ done: 2, total: 3 });
     expect(
       wrapUpProgress([], [], [{ status: 'CLOSED' }, { status: 'CLOSED' }, { status: 'OPEN' }]),
     ).toEqual({ done: 2, total: 3 });
@@ -325,27 +329,30 @@ describe('the search recap', () => {
     expect(recap.interviewsHeld).toBe(4);
   });
 
-  it('counts offers, the first opportunity, and the leads that helped, once each by name', () => {
+  it('counts offers and the first opportunity, and lists every lead by name, linked or not', () => {
     const recap = searchRecap(
       [
-        recapOpp({ createdAt: '2026-10-05T00:00:00.000Z', offer: OFFER, leadId: 'l2' }),
-        recapOpp({ createdAt: '2026-09-02T14:10:00.000Z', leadId: 'l2' }),
-        recapOpp({ createdAt: '2026-10-01T00:00:00.000Z', leadId: 'l1' }),
-        recapOpp({ leadId: 'deleted' }),
+        recapOpp({ createdAt: '2026-10-05T00:00:00.000Z', offer: OFFER }),
+        recapOpp({ createdAt: '2026-09-02T14:10:00.000Z' }),
+        recapOpp({ createdAt: '2026-10-01T00:00:00.000Z' }),
         recapOpp({ offer: OFFER }),
       ],
       [
         { id: 'l1', name: 'dana Reyes', thanked: { at: '2026-11-28T00:00:00.000Z' } },
         { id: 'l2', name: 'Avery Kim' },
+        // Not linked to any opportunity: still listed (owner, 2026-11-30).
         { id: 'l3', name: 'Never linked' },
+        { id: 'l4', name: 'Zed No-thanks', noThanksNeeded: { at: '2026-11-30T00:00:00.000Z' } },
       ],
       now,
     );
     expect(recap.firstCreatedAt).toBe('2026-09-02T14:10:00.000Z');
     expect(recap.offers).toBe(2);
     expect(recap.leads).toEqual([
-      { id: 'l2', name: 'Avery Kim', thanked: false },
-      { id: 'l1', name: 'dana Reyes', thanked: true },
+      { id: 'l2', name: 'Avery Kim', thanked: false, noThanksNeeded: false },
+      { id: 'l1', name: 'dana Reyes', thanked: true, noThanksNeeded: false },
+      { id: 'l3', name: 'Never linked', thanked: false, noThanksNeeded: false },
+      { id: 'l4', name: 'Zed No-thanks', thanked: false, noThanksNeeded: true },
     ]);
   });
 });

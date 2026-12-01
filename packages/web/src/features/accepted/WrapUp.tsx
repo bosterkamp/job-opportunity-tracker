@@ -50,8 +50,8 @@ export function WrapUp({ opportunity: o }: { opportunity: OpportunityWithHistory
   const at = acceptedAt(o.history) ?? o.lastStageChangeAt;
   const others =
     open.data && closed.data ? wrapUpOthers([...open.data, ...closed.data], at) : undefined;
-  // The leads that helped: those any opportunity came through (FR-015).
-  const leads = allLeads?.filter((lead) => lead.opportunities.length > 0);
+  // Every networking lead, linked to an opportunity or not (FR-015, 2026-11-30).
+  const leads = allLeads;
   const items = wrapUpItems(o);
   const progress =
     others && leads ? wrapUpProgress(items, leads, others) : wrapUpProgress(items, [], []);
@@ -63,10 +63,19 @@ export function WrapUp({ opportunity: o }: { opportunity: OpportunityWithHistory
       aria-labelledby="wrap-up-heading"
       className={styles.wrapUp}
     >
-      <h3 id="wrap-up-heading">Wrap up your search</h3>
-      <p className={styles.progress} aria-live="polite">
-        {progress.done} of {progress.total} done
-      </p>
+      <div className={styles.header}>
+        <h3 id="wrap-up-heading">Wrap up your search</h3>
+        <p className={styles.progress} aria-live="polite">
+          {progress.done} of {progress.total} done
+        </p>
+        {/* The same progress, drawn; the text above is what's read out. */}
+        <span className={styles.bar} aria-hidden="true">
+          <span
+            className={styles.fill}
+            style={{ width: `${progress.total ? (100 * progress.done) / progress.total : 0}%` }}
+          />
+        </span>
+      </div>
       <Others accepted={o} others={others} />
       <Leads leads={leads} />
       <Items opportunity={o} />
@@ -86,20 +95,21 @@ function Part({ id, title, children }: { id: string; title: string; children: Re
 function Others({ accepted, others }: { accepted: Opportunity; others?: Opportunity[] }) {
   const id = useId();
   const stillOpen = others?.filter((o) => o.status === 'OPEN') ?? [];
-  const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
+  // None start ticked: the owner picks which to close (2026-11-30).
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
   const [failures, setFailures] = useState<CloseFailure[]>([]);
   const closeOthers = useCloseOthers(accepted);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const selected = stillOpen.filter((o) => !unticked.has(o.id));
+  const selected = stillOpen.filter((o) => ticked.has(o.id));
 
   function toggle(otherId: string, checked: boolean) {
-    setUnticked((current) => {
+    setTicked((current) => {
       const next = new Set(current);
       if (checked) {
-        next.delete(otherId);
-      } else {
         next.add(otherId);
+      } else {
+        next.delete(otherId);
       }
       return next;
     });
@@ -125,7 +135,7 @@ function Others({ accepted, others }: { accepted: Opportunity; others?: Opportun
                 <label className={styles.check}>
                   <input
                     type="checkbox"
-                    checked={!unticked.has(o.id)}
+                    checked={ticked.has(o.id)}
                     onChange={(event) => toggle(o.id, event.target.checked)}
                   />
                   <span>
@@ -147,7 +157,7 @@ function Others({ accepted, others }: { accepted: Opportunity; others?: Opportun
         <button
           ref={triggerRef}
           type="button"
-          className={styles.button}
+          className={styles.primary}
           disabled={selected.length === 0}
           onClick={() => setConfirming(true)}
         >
@@ -371,9 +381,11 @@ function ItemRow({ item, change }: { item: WrapUpItem; change: Change }) {
     );
   }
 
+  // Once ticked, an item is greyed and can't be renamed or removed; unticking brings them back
+  // (owner, 2026-11-30).
   return (
     <li className={styles.itemRow}>
-      <label className={styles.check}>
+      <label className={done ? styles.checkDone : styles.check}>
         <input
           type="checkbox"
           checked={done}
@@ -387,7 +399,7 @@ function ItemRow({ item, change }: { item: WrapUpItem; change: Change }) {
         <span>{item.name}</span>
       </label>
       {item.doneVia === 'CLAUDE' && <span className={styles.muted}>via Claude</span>}
-      {mode === 'remove' ? (
+      {done ? null : mode === 'remove' ? (
         <span className={styles.confirm} role="group" aria-label={`Remove ${item.name}?`}>
           <span>Remove {item.name}?</span>
           <button
@@ -406,7 +418,7 @@ function ItemRow({ item, change }: { item: WrapUpItem; change: Change }) {
         <span className={styles.itemActions}>
           <button
             type="button"
-            className={styles.button}
+            className={styles.textButton}
             aria-label={`Rename ${item.name}`}
             onClick={() => setMode('rename')}
           >
@@ -414,7 +426,7 @@ function ItemRow({ item, change }: { item: WrapUpItem; change: Change }) {
           </button>
           <button
             type="button"
-            className={styles.button}
+            className={styles.textButton}
             aria-label={`Remove ${item.name}`}
             onClick={() => setMode('remove')}
           >

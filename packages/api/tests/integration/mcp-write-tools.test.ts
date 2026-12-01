@@ -1004,6 +1004,7 @@ describe('networking leads through Claude (feature 010)', { tags: ['leads'] }, (
             email: 'dana@example.com',
             phone: null,
             thanked: false,
+            noThanksNeeded: false,
             opportunities: [
               {
                 id: opportunity.id,
@@ -1020,6 +1021,7 @@ describe('networking leads through Claude (feature 010)', { tags: ['leads'] }, (
             email: null,
             phone: null,
             thanked: false,
+            noThanksNeeded: false,
             opportunities: [],
             notes: [],
           },

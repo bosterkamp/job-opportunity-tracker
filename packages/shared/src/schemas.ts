@@ -649,9 +649,15 @@ export const LeadPatchSchema = z
       phone: clearableOnEdit(shortText(50)),
       // Thanked for their help once the owner got the job (feature 015).
       thanked: z.boolean({ error: 'Choose thanked or not' }).optional(),
+      // Or decided that no thanks are needed (owner, 2026-11-30). One replaces the other.
+      noThanksNeeded: z.boolean({ error: 'Choose whether thanks are needed' }).optional(),
     },
     { error: unknownFieldError },
   )
+  .refine((patch) => !(patch.thanked === true && patch.noThanksNeeded === true), {
+    message: "A lead can't be both thanked and need no thanks",
+    path: ['noThanksNeeded'],
+  })
   .transform(withoutUndefined);
 
 export const LeadSchema = z.object({
@@ -661,6 +667,8 @@ export const LeadSchema = z.object({
   phone: z.string().optional(),
   // When the owner marked them thanked (feature 015), and whether through Claude.
   thanked: z.object({ at: Timestamp, via: z.enum(VIA).optional() }).optional(),
+  // Or when the owner decided no thanks are needed (2026-11-30). Never both.
+  noThanksNeeded: z.object({ at: Timestamp, via: z.enum(VIA).optional() }).optional(),
   createdAt: Timestamp,
   updatedAt: Timestamp,
 });
@@ -728,7 +736,14 @@ export const AcceptedSchema = z.object({
     applications: z.number().int(),
     interviewsHeld: z.number().int(),
     offers: z.number().int(),
-    leads: z.array(z.object({ id: z.string(), name: z.string(), thanked: z.boolean() })),
+    leads: z.array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        thanked: z.boolean(),
+        noThanksNeeded: z.boolean(),
+      }),
+    ),
   }),
 });
 

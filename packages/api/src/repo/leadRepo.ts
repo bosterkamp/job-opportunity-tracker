@@ -34,9 +34,12 @@ import type { RepoOptions } from './opportunityRepo.js';
 
 export type LeadWithNotes = Lead & { notes: LeadNote[] };
 
-// A lead's change as written: "thanked" (feature 015) is stored as when, and whether through
-// Claude, or removed with null.
-export type LeadUpdate = Omit<LeadPatch, 'thanked'> & { thanked?: Lead['thanked'] | null };
+// A lead's change as written: "thanked" and "no thanks needed" (feature 015) are each stored as
+// when, and whether through Claude, or removed with null.
+export type LeadUpdate = Omit<LeadPatch, 'thanked' | 'noThanksNeeded'> & {
+  thanked?: Lead['thanked'] | null;
+  noThanksNeeded?: Lead['noThanksNeeded'] | null;
+};
 
 // Networking leads (feature 010): a name, an email and a phone, linked from opportunities by
 // their `leadId`. Each has its dated notes (feature 011).

@@ -200,12 +200,13 @@ export function wrapUpOthers<T extends Other>(all: readonly T[], accepted: strin
 // of them.
 export function wrapUpProgress(
   items: readonly { done: boolean }[],
-  leads: readonly { thanked?: unknown }[],
+  leads: readonly { thanked?: unknown; noThanksNeeded?: unknown }[],
   others: readonly { status: Opportunity['status'] }[],
 ): { done: number; total: number } {
+  // A lead is done once thanked, or once no thanks are needed (2026-11-30).
   const done =
     items.filter((item) => item.done).length +
-    leads.filter((lead) => lead.thanked).length +
+    leads.filter((lead) => lead.thanked || lead.noThanksNeeded).length +
     others.filter((o) => o.status === 'CLOSED').length;
   return { done, total: items.length + leads.length + others.length };
 }
@@ -223,7 +224,6 @@ const APPLIED_STAGES: ReadonlySet<Stage> = new Set([
 
 export interface RecapOpportunity {
   createdAt: string;
-  leadId?: string;
   offer?: unknown;
   interviewCount?: number | null;
   interviewTimes?: readonly string[];
@@ -237,18 +237,17 @@ export interface SearchRecap {
   applications: number;
   interviewsHeld: number;
   offers: number;
-  // The leads that helped, once each, by name, and whether they've been thanked; a deleted
-  // lead is left out.
-  leads: { id: string; name: string; thanked: boolean }[];
+  // Every networking lead, by name, and whether they've been thanked; a deleted lead is left
+  // out. Each one helped, linked to an opportunity or not (owner, 2026-11-30).
+  leads: { id: string; name: string; thanked: boolean; noThanksNeeded: boolean }[];
 }
 
 // The search in numbers (FR-004, research §4).
 export function searchRecap(
   opportunities: readonly RecapOpportunity[],
-  leads: readonly { id: string; name: string; thanked?: unknown }[],
+  leads: readonly { id: string; name: string; thanked?: unknown; noThanksNeeded?: unknown }[],
   now: Date,
 ): SearchRecap {
-  const linked = new Set(opportunities.map((o) => o.leadId));
   const first = opportunities.map((o) => o.createdAt).sort()[0];
   return {
     ...(first && { firstCreatedAt: first }),
@@ -257,8 +256,12 @@ export function searchRecap(
     interviewsHeld: opportunities.reduce((sum, o) => sum + interviewSummary(o, now).held, 0),
     offers: opportunities.filter((o) => o.offer).length,
     leads: leads
-      .filter((lead) => linked.has(lead.id))
-      .map(({ id, name, thanked }) => ({ id, name, thanked: Boolean(thanked) }))
+      .map(({ id, name, thanked, noThanksNeeded }) => ({
+        id,
+        name,
+        thanked: Boolean(thanked),
+        noThanksNeeded: Boolean(noThanksNeeded),
+      }))
       .sort((a, b) => a.name.localeCompare(b.name)),
   };
 }

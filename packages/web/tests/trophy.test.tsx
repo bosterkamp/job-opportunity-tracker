@@ -90,8 +90,8 @@ describe('the trophy card', () => {
       accepted(
         [{ id: 'won', acceptedAt: AT }],
         [
-          { id: 'l1', name: 'Dana', thanked: true },
-          { id: 'l2', name: 'Avery', thanked: false },
+          { id: 'l1', name: 'Dana', thanked: true, noThanksNeeded: false },
+          { id: 'l2', name: 'Avery', thanked: false, noThanksNeeded: false },
         ],
       ),
     );

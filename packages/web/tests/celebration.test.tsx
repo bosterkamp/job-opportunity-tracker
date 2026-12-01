@@ -64,8 +64,8 @@ const RECAP = {
     interviewsHeld: 17,
     offers: 3,
     leads: [
-      { id: 'l1', name: 'Avery Kim', thanked: false },
-      { id: 'l2', name: 'Dana Reyes', thanked: true },
+      { id: 'l1', name: 'Avery Kim', thanked: false, noThanksNeeded: false },
+      { id: 'l2', name: 'Dana Reyes', thanked: true, noThanksNeeded: false },
     ],
   },
 };

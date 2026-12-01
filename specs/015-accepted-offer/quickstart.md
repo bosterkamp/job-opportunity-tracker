@@ -36,8 +36,8 @@ The new end-to-end tests are tagged `@accepted`.
 4. **Wrap up.**
    - On the accepted opportunity, "Wrap up your search" lists the other open opportunities:
      those with an offer say Declined, the others Withdrawn.
-   - Untick one, choose "Close selected" and confirm: the rest close, each with a stage change
-     in its history.
+   - None start ticked. Tick all but one, choose "Close selected" and confirm: those close, each
+     with a stage change in its history.
    - Tick "Thanked" for a lead: the lead's page shows it.
    - Tick "Sign the offer letter", add "Return the laptop", rename it, remove it.
    - The progress counts up, on the opportunity and on the trophy card.

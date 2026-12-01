@@ -14,6 +14,22 @@ when an offer is accepted, an overview and Archive that put the accepted job fir
 wrap-up checklist. Item 4, closing out a search as a "season" so a later search starts fresh, is
 a separate, later feature.
 
+## Clarifications
+
+### Session 2026-11-30 (after release)
+
+- Q: Which networking leads does the checklist list to thank, and the recap count? → A: Every
+  networking lead, not only those linked to an opportunity. Claude's tools use the same list.
+- Q: Should the other open opportunities start ticked to close? → A: No. Every checklist box
+  starts unticked; the owner ticks the ones to close.
+- Q: How does the checklist look once something is done? → A: A ticked start-date item is
+  greyed and can't be renamed or removed until it's unticked. A lead reads just its name until
+  thanked, then greyed with "Thanked" and the date after it. Each part is its own panel, with a
+  progress bar.
+- Q: Can the owner record that a lead won't be thanked? → A: Yes. "No thanks needed" records
+  that decision with its date (greyed, with an Undo). It counts as done, and it and "Thanked"
+  replace each other. Claude can set it too.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The win moment (Priority: P1)
@@ -117,14 +133,15 @@ start-date items; closing, thanking and ticking each one moves the progress to "
 
 1. **Given** an accepted opportunity, **Then** its page has a "Wrap up your search" checklist
    with four parts: other opportunities, leads to thank, before you start, and its progress.
-2. **Given** other open opportunities, **Then** the checklist lists them, each ticked by
-   default, and says what each will become: Declined for one with an offer or in the Offer
-   stage, Withdrawn for the others; **When** I untick some and choose "Close selected", **Then**
+2. **Given** other open opportunities, **Then** the checklist lists them, none ticked (until
+   2026-11-30, each was ticked by default), and says what each will become: Declined for one
+   with an offer or in the Offer stage, Withdrawn for the others; **When** I tick some and
+   choose "Close selected", **Then**
    each ticked one is moved to its outcome, with the change kept in its stage history like any
    other, and the list empties as they close.
 3. **Given** "Close selected", **Then** I confirm first ("Close 3 opportunities?"); **Given**
    one move fails, **Then** the others still close and I'm told which failed and why.
-4. **Given** networking leads linked to any opportunity, **Then** the checklist lists each,
+4. **Given** networking leads, linked to an opportunity or not, **Then** the checklist lists each,
    with a "Thanked" tick; ticking or unticking it is saved on its own and shown on the lead's
    page too.
 5. **Given** the "Before you start" part, **Then** it has three items to begin with: "Sign the
@@ -204,7 +221,7 @@ draft a thank-you to a lead: it writes one using that lead's notes and the accep
     were Rejected, Declined or Accepted);
   - interviews held (interviews whose time has passed);
   - offers received (opportunities with an offer recorded);
-  - the networking leads linked to any opportunity, by name.
+  - every networking lead, linked to an opportunity or not, by name (2026-11-30).
 - **FR-005**: The celebration MUST use the site's synthwave look, with the sun rising over the
   grid and confetti, for no more than 5 seconds of movement; with the device's reduced-motion
   setting it MUST show a still version with no movement.
@@ -229,12 +246,16 @@ draft a thank-you to a lead: it writes one using that lead's notes and the accep
   the other closed opportunities.
 - **FR-011**: With no accepted opportunity, the overview and the Archive MUST be unchanged.
 - **FR-012**: An accepted opportunity's page MUST have a "Wrap up your search" checklist with:
-  the other open opportunities; the networking leads linked to any opportunity, each with a
+  the other open opportunities; every networking lead, linked to an opportunity or not, each with a
   "Thanked" tick; the start-date items; and the progress (FR-016).
 - **FR-013**: The owner MUST be able to close any or all other open opportunities in one step,
   after confirming: one with an offer or in the Offer stage becomes Declined, any other
   Withdrawn. Each move MUST be an ordinary stage change, kept in that opportunity's history, and
-  a failure on one MUST NOT stop the others.
+  a failure on one MUST NOT stop the others. None MUST start picked, and "Close selected" MUST
+  be unavailable until one is (2026-11-30).
+- **FR-014a**: Instead of "Thanked", the owner MUST be able to record "No thanks needed" for a lead
+  (and undo it), saved on its own with its date and shown greyed on the checklist and on the
+  lead's page. Setting either one MUST clear the other; each counts as done (2026-11-30).
 - **FR-014**: A lead's "Thanked" mark MUST be saved on its own and shown on the lead's page and in
   the checklist.
 - **FR-015**: Start-date items MUST begin as "Sign the offer letter", "Background check" and
@@ -262,7 +283,8 @@ draft a thank-you to a lead: it writes one using that lead's notes and the accep
   times it has played.
 - **Wrap-up checklist**: belongs to one accepted opportunity; holds its start-date items, each
   with a name and whether it's done, in order.
-- **Lead**: an existing networking lead; gains whether it has been thanked.
+- **Lead**: an existing networking lead; gains whether it has been thanked, or needs no thanks
+  (2026-11-30).
 - **Search recap**: not stored; worked out from opportunities, their stage histories,
   interviews, offers and leads whenever it's shown.
 
@@ -286,8 +308,8 @@ draft a thank-you to a lead: it writes one using that lead's notes and the accep
 
 - The celebration uses the site's existing synthwave look (feature 008) in light and dark; there
   is no separate theme to choose.
-- "Leads that helped" means the leads linked to any opportunity, not only the accepted one; the
-  owner chose this (2026-11-28).
+- "Leads that helped" means every networking lead, linked to an opportunity or not. The owner
+  first chose the leads linked to any opportunity (2026-11-28), then every lead (2026-11-30).
 - The recap counts the whole of the owner's data, since there are no separate searches yet;
   closing a search as a "season" is the later feature that will scope it.
 - Closing others uses the existing outcomes: Declined ("they made an offer and you turned it

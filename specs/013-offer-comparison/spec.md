@@ -31,6 +31,8 @@ aren't scored 0 automatically: the owner sets 0.
   base salary is entered. The salary sort and filter keep using the range.
 - Q: Should a board card show the offer's overall score? → A: Yes, the same weighted score as
   the comparison ("Score 3.5 · Good"), once the offer is scored.
+- Q: Does a closed offer (declined, accepted or otherwise) stay on the Offers page? → A: No. The
+  Offers page lists open opportunities only; a closed one keeps its offer and is in the Archive.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -235,7 +237,7 @@ detail; the comparison shows the score. Ask Claude to compare two offers; it rea
   or closed. An opportunity in the Offer stage without one shows on the Offers page as "No
   details yet" with "Add offer", and can still be ticked (its column is then blank).
 - **Moving stages**: an offer stays when the opportunity moves, including to Accepted,
-  Declined or the Archive; it's still on the Offers page, with its stage.
+  Declined or the Archive. Once closed, it leaves the Offers page (2026-11-30).
 - **Numbers**: base salary and sign-on bonus are whole amounts from 0 to 10,000,000 with no
   currency, as the salary range is (feature 004). Bonus is a percentage from 0 to 100, with up to
   one decimal place.
@@ -277,9 +279,9 @@ detail; the comparison shows the score. Ask Claude to compare two offers; it rea
   through Claude MUST be marked "via Claude".
 - **FR-004**: The opportunity page MUST show its offer's details in an Offer section, with each
   scored detail's score, and offer "Add offer" when it has none.
-- **FR-005**: An Offers page MUST be in the navigation and list every opportunity with an offer
-  and every one in the Offer stage, each with a checkbox, company, title, base salary,
-  respond-by date and stage.
+- **FR-005**: An Offers page MUST be in the navigation and list every open opportunity with an
+  offer and every one in the Offer stage, each with a checkbox, company, title, base salary,
+  respond-by date and stage. Closed ones MUST NOT be listed (2026-11-30).
 - **FR-006**: Each card in the board's Offer column (the Offer tab on phones) MUST have a
   checkbox for comparing.
 - **FR-007**: On either page, ticking 2 or 3 offers MUST offer Compare; more than 3 MUST NOT be

@@ -320,8 +320,10 @@ export function registerReadTools(server: McpServer, { api, now }: ToolDeps): vo
       run(async () => ({
         leads: (await listLeads(api)).map((lead) => ({
           ...leadFields(lead),
-          // Thanked for their help once the owner got the job (feature 015).
+          // Thanked for their help once the owner got the job (feature 015), or no thanks
+          // needed.
           thanked: Boolean(lead.thanked),
+          noThanksNeeded: Boolean(lead.noThanksNeeded),
           opportunities: lead.opportunities.map(({ id, company, title, stage }) => ({
             id,
             company,
@@ -578,7 +580,11 @@ function registerAcceptedRead(server: McpServer, { api }: Pick<ToolDeps, 'api'>)
             done,
             viaClaude: doneVia === 'CLAUDE',
           })),
-          leads: recap.leads.map(({ name, thanked }) => ({ name, thanked })),
+          leads: recap.leads.map(({ name, thanked, noThanksNeeded }) => ({
+            name,
+            thanked,
+            noThanksNeeded,
+          })),
           others: others
             .filter((x) => x.status === 'OPEN')
             .map(({ id, company, title, stage, offer }) => ({
@@ -1102,9 +1108,11 @@ export function registerWriteTools(
       title: 'Tick off the wrap-up checklist',
       description:
         "Ticks or unticks one of the accepted job's start-date items by name (item with done), " +
-        'or marks a networking lead who helped as thanked or not (lead with thanked); give one ' +
-        'pair. Names match in any case. Items can be added, renamed or removed only in the web ' +
-        'app; close the other opportunities with move_opportunity.',
+        'or marks a networking lead who helped as thanked or not (lead with thanked), or as ' +
+        'needing no thanks or not (lead with noThanksNeeded); give one pair. Marking one of ' +
+        'thanked and noThanksNeeded clears the other. Names match in any case. Items can be ' +
+        'added, renamed or removed only in the web app; close the other opportunities with ' +
+        'move_opportunity.',
       inputSchema: {
         opportunityId: z
           .string()
@@ -1116,21 +1124,28 @@ export function registerWriteTools(
         done: z.boolean().describe('Whether the item is done').optional(),
         lead: z.string().min(1).max(200).describe('A lead who helped, by name').optional(),
         thanked: z.boolean().describe('Whether the lead has been thanked').optional(),
+        noThanksNeeded: z
+          .boolean()
+          .describe('Whether the lead needs no thanks: a decision not to thank them')
+          .optional(),
       },
       annotations: CHANGES,
     },
-    ({ opportunityId, item, done, lead, thanked }) =>
+    ({ opportunityId, item, done, lead, thanked, noThanksNeeded }) =>
       run(async () => {
         const forItem = item !== undefined && done !== undefined;
-        const forLead = lead !== undefined && thanked !== undefined;
+        // Exactly one of thanked and noThanksNeeded goes with a lead.
+        const forLead =
+          lead !== undefined && (thanked === undefined) !== (noThanksNeeded === undefined);
         if (
           forItem === forLead ||
-          (forItem && lead !== undefined) ||
+          (forItem &&
+            (lead !== undefined || thanked !== undefined || noThanksNeeded !== undefined)) ||
           (forLead && item !== undefined)
         ) {
           throw new ToolError(
             'VALIDATION_ERROR',
-            'Give either item with done, or lead with thanked',
+            'Give either item with done, or lead with thanked or noThanksNeeded',
           );
         }
         const { accepted, entry, opportunity: o } = await acceptedOffer(api, opportunityId);
@@ -1172,10 +1187,9 @@ export function registerWriteTools(
           );
         }
         await takeChange(now());
-        await expectOk(
-          api('PATCH', `/leads/${encodeURIComponent(match.id)}`, { body: { thanked } }),
-        );
-        return { lead: { name: match.name, thanked } };
+        const decision = thanked === undefined ? { noThanksNeeded } : { thanked };
+        await expectOk(api('PATCH', `/leads/${encodeURIComponent(match.id)}`, { body: decision }));
+        return { lead: { name: match.name, ...decision } };
       }),
   );
 }

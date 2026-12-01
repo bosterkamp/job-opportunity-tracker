@@ -51,7 +51,9 @@ version.
 ### `PATCH /leads/{id}` (changed)
 
 Accepts `thanked: true | false` alongside the existing fields. The lead returns `thanked: { at,
-via? }` when set.
+via? }` when set. Since 2026-11-30 it also accepts `noThanksNeeded: true | false`, returned as
+`noThanksNeeded: { at, via? }`; setting either removes the other, and both `true` at once is a
+400 ("A lead can't be both thanked and need no thanks").
 
 ### `POST /opportunities/{id}/stage-changes` (changed behavior)
 
@@ -68,18 +70,19 @@ Gains optional `celebrationPending`, `celebrationCount` and `wrapUp: { items, ve
 
 Input: `{ opportunityId?: string }`. Output: the accepted opportunity (most recent when none is
 named), `acceptedAt`, `startDate`, `celebrations` (the play count), the recap,
-`checklist: [{ name, done, viaClaude }]`, `leads: [{ name, thanked }]`,
+`checklist: [{ name, done, viaClaude }]`, `leads: [{ name, thanked, noThanksNeeded }]`,
 `others: [{ id, company, title, stage, closesAs }]`. When nothing is accepted: "No accepted offer
 yet."
 
 ### `update_wrap_up` (new)
 
 Input: `{ opportunityId?: string, item?: string, done?: boolean, lead?: string, thanked?:
-boolean }`; exactly one of `item` + `done` or `lead` + `thanked`. Names match case-insensitively.
+boolean, noThanksNeeded?: boolean }`; exactly one of `item` + `done`, `lead` + `thanked`, or
+`lead` + `noThanksNeeded` (2026-11-30). Names match case-insensitively.
 Unknown names: "Unknown checklist item: X. Items are …" / "Unknown lead: X. Leads that helped are
 …". Counts toward the change limit; recorded as through Claude. It can't add, rename or remove
 items.
 
 ### `list_leads` (changed)
 
-Each lead gains `thanked: boolean`.
+Each lead gains `thanked: boolean` and `noThanksNeeded: boolean`.

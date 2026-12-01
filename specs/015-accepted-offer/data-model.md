@@ -22,7 +22,8 @@ Defaults when `wrapUp` is missing: `offer-letter` "Sign the offer letter", `back
 
 | Attribute | Type | Rule |
 |---|---|---|
-| `thanked` | `{ at: timestamp, via?: 'CLAUDE' }`, or missing | Set by `PATCH /leads/:id` with `thanked: true`; removed with `thanked: false`. |
+| `thanked` | `{ at: timestamp, via?: 'CLAUDE' }`, or missing | Set by `PATCH /leads/:id` with `thanked: true`; removed with `thanked: false`. Setting it removes `noThanksNeeded`. |
+| `noThanksNeeded` | `{ at: timestamp, via?: 'CLAUDE' }`, or missing | A decision not to thank the lead (2026-11-30). Set with `noThanksNeeded: true`; removed with `false`. Setting it removes `thanked`; both `true` at once is refused. |
 
 ## Worked out, not stored
 
@@ -34,7 +35,8 @@ Defaults when `wrapUp` is missing: `offer-letter` "Sign the offer letter", `back
 - **Others to wrap up** (`wrapUpOthers`): every other opportunity that is open, or closed after
   the acceptance date, except accepted ones. Each closes as Declined if it has an offer or is in
   the Offer stage, otherwise Withdrawn.
-- **Progress** (`wrapUpProgress`): done = ticked items + thanked leads + others no longer open;
+- **Progress** (`wrapUpProgress`): done = ticked items + leads thanked or needing no thanks +
+  others no longer open;
   total = items + leads + others.
 
 ```mermaid
@@ -59,5 +61,6 @@ erDiagram
         string partitionKey PK "LEAD#id"
         string sortKey "LEAD"
         map thanked "when, and whether via Claude"
+        map noThanksNeeded "when, and whether via Claude"
     }
 ```

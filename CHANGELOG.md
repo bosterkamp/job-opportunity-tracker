@@ -3,6 +3,28 @@
 Changes copied over from the private repo, newest first. Each update is a single commit and a
 release.
 
+## v1.3.4 (2026-12-01)
+
+### Changed
+
+- **The Offers page lists open offers only:** a closed opportunity (declined, accepted,
+  rejected and so on) keeps its offer and is in the Archive. With nothing open, the page says
+  so and links to the Archive.
+- **Thank every networking lead:** the wrap-up checklist lists all your leads, linked to an
+  opportunity or not, and the recap counts them all.
+- **Nothing ticked to start:** every checklist item starts unticked, including the other open
+  opportunities to close; tick the ones to close, then **Close selected**.
+- **A tidier wrap-up checklist:** each part is its own panel with a progress bar under the
+  heading. A ticked item is greyed and loses Rename and Remove until it's unticked. A lead
+  reads just its name until thanked, then "Thanked Nov 30, 2026" (and "via Claude") after it.
+
+### Added
+
+- **"No thanks needed":** records a decision not to thank a lead, with its date and an Undo.
+  It counts as done in the wrap-up's progress, and replaces "Thanked" (and the other way
+  round). The Leads page shows it too. Leads gain `noThanksNeeded`, `PATCH /leads/{id}` takes
+  `noThanksNeeded: true | false`, and Claude can read it and set it through `update_wrap_up`.
+
 ## v1.3.3 (2026-11-30)
 
 ### Changed

@@ -317,7 +317,8 @@ describe('GET /accepted', () => {
       parse(await handle(apiEvent('POST', '/leads', { body: { name } }))).id;
     const dana = await lead('Dana Reyes');
     const avery = await lead('Avery Kim');
-    await lead('Never Linked');
+    const never = await lead('Never Linked');
+    await handle(apiEvent('PATCH', `/leads/${never}`, { body: { noThanksNeeded: true } }));
     await handle(apiEvent('PATCH', `/leads/${avery}`, { body: { thanked: true } }));
     const gone = await lead('Gone Lead');
 
@@ -361,9 +362,11 @@ describe('GET /accepted', () => {
       applications: 2,
       interviewsHeld: 3,
       offers: 1,
+      // Every lead, linked to an opportunity or not (owner, 2026-11-30); a deleted one is gone.
       leads: [
-        { id: avery, name: 'Avery Kim', thanked: true },
-        { id: dana, name: 'Dana Reyes', thanked: false },
+        { id: avery, name: 'Avery Kim', thanked: true, noThanksNeeded: false },
+        { id: dana, name: 'Dana Reyes', thanked: false, noThanksNeeded: false },
+        { id: never, name: 'Never Linked', thanked: false, noThanksNeeded: true },
       ],
     };
     expect((await accepted()).recap).toEqual(expected);
@@ -410,6 +413,41 @@ describe('PATCH /leads/{id} with thanked', () => {
     });
   });
 
+  it('records no thanks needed, each decision replacing the other, and clears it', async () => {
+    await fresh();
+    const { id } = await lead();
+    clock = new Date('2026-11-30T09:00:00.000Z');
+    await patch(id, { thanked: true });
+
+    const skipped = parse(await patch(id, { noThanksNeeded: true }));
+    expect(skipped.noThanksNeeded).toEqual({ at: '2026-11-30T09:00:00.000Z' });
+    expect(skipped).not.toHaveProperty('thanked');
+
+    const thanked = parse(await patch(id, { thanked: true }, 'CLAUDE'));
+    expect(thanked.thanked).toEqual({ at: '2026-11-30T09:00:00.000Z', via: 'CLAUDE' });
+    expect(thanked).not.toHaveProperty('noThanksNeeded');
+
+    expect(parse(await patch(id, { noThanksNeeded: true }, 'CLAUDE')).noThanksNeeded).toEqual({
+      at: '2026-11-30T09:00:00.000Z',
+      via: 'CLAUDE',
+    });
+    const cleared = parse(await patch(id, { noThanksNeeded: false }));
+    expect(cleared).not.toHaveProperty('noThanksNeeded');
+    expect(cleared).not.toHaveProperty('thanked');
+    expect(cleared).toMatchObject({ name: 'Dana Reyes', email: 'dana@example.com' });
+  });
+
+  it('refuses thanked and no thanks needed at once', async () => {
+    await fresh();
+    const { id } = await lead();
+    const both = await patch(id, { thanked: true, noThanksNeeded: true });
+    expect(both.statusCode).toBe(400);
+    // Nothing was saved.
+    const [saved] = parse(await handle(apiEvent('GET', '/leads'))).items as Body[];
+    expect(saved).not.toHaveProperty('thanked');
+    expect(saved).not.toHaveProperty('noThanksNeeded');
+  });
+
   it('leaves thanked alone when a patch doesn’t mention it', async () => {
     await fresh();
     const { id } = await lead();
@@ -417,6 +455,16 @@ describe('PATCH /leads/{id} with thanked', () => {
     expect(parse(await patch(id, { phone: '555-0100' }))).toMatchObject({
       phone: '555-0100',
       thanked: { at: '2026-11-28T15:00:00.000Z' },
+    });
+  });
+
+  it('leaves no thanks needed alone when a patch doesn’t mention it', async () => {
+    await fresh();
+    const { id } = await lead();
+    await patch(id, { noThanksNeeded: true });
+    expect(parse(await patch(id, { phone: '555-0101' }))).toMatchObject({
+      phone: '555-0101',
+      noThanksNeeded: { at: '2026-11-28T15:00:00.000Z' },
     });
   });
 });

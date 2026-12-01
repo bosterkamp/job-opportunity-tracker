@@ -175,6 +175,32 @@ describe('thanking a lead', () => {
   });
 });
 
+describe('no thanks needed for a lead (2026-11-30)', () => {
+  it('is set or cleared with true or false, and never with thanked at once', () => {
+    expect(LeadPatchSchema.parse({ noThanksNeeded: true })).toEqual({ noThanksNeeded: true });
+    expect(LeadPatchSchema.parse({ noThanksNeeded: false })).toEqual({ noThanksNeeded: false });
+    // Clearing one while setting the other is fine.
+    expect(LeadPatchSchema.parse({ thanked: true, noThanksNeeded: false })).toEqual({
+      thanked: true,
+      noThanksNeeded: false,
+    });
+    expect(issuesFor(LeadPatchSchema.safeParse({ noThanksNeeded: 'no' }))).toEqual([
+      { path: 'noThanksNeeded', message: 'Choose whether thanks are needed' },
+    ]);
+    expect(issuesFor(LeadPatchSchema.safeParse({ thanked: true, noThanksNeeded: true }))).toEqual([
+      { path: 'noThanksNeeded', message: "A lead can't be both thanked and need no thanks" },
+    ]);
+  });
+
+  it('is returned with when, and whether through Claude', () => {
+    const lead = { id: 'l1', name: 'Dana', createdAt: AT, updatedAt: AT };
+    expect(
+      LeadSchema.parse({ ...lead, noThanksNeeded: { at: AT, via: 'CLAUDE' } }).noThanksNeeded,
+    ).toEqual({ at: AT, via: 'CLAUDE' });
+    expect(LeadSchema.parse(lead)).not.toHaveProperty('noThanksNeeded');
+  });
+});
+
 describe('the accepted list', () => {
   it('has the accepted opportunities and the recap', () => {
     const body = {
@@ -193,7 +219,7 @@ describe('the accepted list', () => {
         applications: 31,
         interviewsHeld: 17,
         offers: 3,
-        leads: [{ id: 'l1', name: 'Dana Reyes', thanked: false }],
+        leads: [{ id: 'l1', name: 'Dana Reyes', thanked: false, noThanksNeeded: false }],
       },
     };
     expect(AcceptedSchema.parse(body)).toEqual(body);

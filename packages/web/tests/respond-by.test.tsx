@@ -78,6 +78,7 @@ describe('respond-by dates on the Offers page', () => {
     expect(screen.getByText('Respond by Nov 24, 2026')).toHaveClass(/due/);
     expect(screen.getByText('Respond by Nov 25, 2026')).toHaveClass(/muted/);
     expect(screen.getByText('Response was due Nov 20, 2026')).toHaveClass(/muted/);
-    expect(screen.getByText('Respond by Nov 22, 2026')).toHaveClass(/muted/);
+    // The accepted one is closed, so it isn't on the Offers page.
+    expect(screen.queryByText('Respond by Nov 22, 2026')).toBeNull();
   });
 });
