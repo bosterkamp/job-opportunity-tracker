@@ -533,7 +533,8 @@ function registerAcceptedRead(server: McpServer, { api }: Pick<ToolDeps, 'api'>)
         'Gets the job the owner accepted (the most recent, or the one named): when it was ' +
         'accepted and starts, how many times its celebration has played and the last line it ' +
         'showed, the recap of the search, and the wrap-up checklist: the start-date items, the ' +
-        'networking leads who helped and whether each has been thanked, and the other open ' +
+        'networking leads (every lead, linked to an opportunity or not) and whether each has ' +
+        'been thanked or needs no thanks, and the other open ' +
         'opportunities with the outcome each would close as (close them with move_opportunity). ' +
         'To draft a thank-you note, use this with the lead and its notes from list_leads; the ' +
         'note is not saved anywhere.',
@@ -1108,7 +1109,7 @@ export function registerWriteTools(
       title: 'Tick off the wrap-up checklist',
       description:
         "Ticks or unticks one of the accepted job's start-date items by name (item with done), " +
-        'or marks a networking lead who helped as thanked or not (lead with thanked), or as ' +
+        'or marks any networking lead as thanked or not (lead with thanked), or as ' +
         'needing no thanks or not (lead with noThanksNeeded); give one pair. Marking one of ' +
         'thanked and noThanksNeeded clears the other. Names match in any case. Items can be ' +
         'added, renamed or removed only in the web app; close the other opportunities with ' +
@@ -1122,7 +1123,7 @@ export function registerWriteTools(
           .optional(),
         item: z.string().min(1).max(100).describe('A start-date item, by name').optional(),
         done: z.boolean().describe('Whether the item is done').optional(),
-        lead: z.string().min(1).max(200).describe('A lead who helped, by name').optional(),
+        lead: z.string().min(1).max(200).describe('A networking lead, by name').optional(),
         thanked: z.boolean().describe('Whether the lead has been thanked').optional(),
         noThanksNeeded: z
           .boolean()

@@ -354,7 +354,8 @@ describe('the read tools', () => {
             'Gets the job the owner accepted (the most recent, or the one named): when it was ' +
             'accepted and starts, how many times its celebration has played and the last line it ' +
             'showed, the recap of the search, and the wrap-up checklist: the start-date items, the ' +
-            'networking leads who helped and whether each has been thanked, and the other open ' +
+            'networking leads (every lead, linked to an opportunity or not) and whether each has ' +
+            'been thanked or needs no thanks, and the other open ' +
             'opportunities with the outcome each would close as (close them with move_opportunity). ' +
             'To draft a thank-you note, use this with the lead and its notes from list_leads; the ' +
             'note is not saved anywhere.',

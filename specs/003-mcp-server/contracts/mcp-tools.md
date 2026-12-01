@@ -28,7 +28,7 @@ are `destructiveHint: false` (nothing is deleted) and `idempotentHint: false`.
 | `add_offer_field`, `rename_offer_field` | Add or rename a custom offer field (feature 013) | 013 FR-014 |
 | `set_offer_weights` | Set how much offer details count toward the overall (feature 014) | 014 FR-011 |
 | `get_accepted_offer` | The accepted job, the recap and the wrap-up checklist (feature 015) | 015 FR-018 |
-| `update_wrap_up` | Tick a start-date item or thank a lead who helped (feature 015) | 015 FR-018 |
+| `update_wrap_up` | Tick a start-date item, or mark a networking lead thanked or needing no thanks (feature 015) | 015 FR-018 |
 
 There is deliberately no delete tool (FR-014).
 
@@ -151,7 +151,7 @@ take one each from the change limit. There is no tool to delete a lead: only the
 
 | Tool | Input | Output |
 |---|---|---|
-| `list_leads` (read) | none | `{ leads: [{ id, name, email, phone, thanked, opportunities: [{ id, company, title, stage }] }] }`, by name, with `null` for a missing email or phone; `thanked` (feature 015) is `true` or `false` |
+| `list_leads` (read) | none | `{ leads: [{ id, name, email, phone, thanked, opportunities: [{ id, company, title, stage }] }] }`, by name, with `null` for a missing email or phone; `thanked` and `noThanksNeeded` (feature 015) are `true` or `false` |
 | `add_lead` | `name`, `email?`, `phone?` | the lead (`POST /leads`) |
 | `update_lead` | `id`, then any of `name`, `email`, `phone` (`null` clears email or phone) | the lead (`PATCH /leads/{id}`) |
 
@@ -205,10 +205,10 @@ items; the other opportunities close with `move_opportunity`. A thank-you note i
 
 | Tool | Input | Output |
 |---|---|---|
-| `get_accepted_offer` (read) | `opportunityId?` (the most recently accepted when left out) | `{ accepted: { id, company, title }, acceptedAt, startDate, celebrations, lastCelebrationLine, recap: { firstCreatedAt, days, opportunities, applications, interviewsHeld, offers, leads: [name] }, checklist: [{ name, done, viaClaude }], leads: [{ name, thanked }], others: [{ id, company, title, stage, closesAs }], progress: { done, total } }`; with nothing accepted, `{ accepted: null, message: "No accepted offer yet." }` |
-| `update_wrap_up` | `opportunityId?`, then `item` with `done`, or `lead` with `thanked` (names in any case) | `{ item: { name, done } }` or `{ lead: { name, thanked } }` |
+| `get_accepted_offer` (read) | `opportunityId?` (the most recently accepted when left out) | `{ accepted: { id, company, title }, acceptedAt, startDate, celebrations, lastCelebrationLine, recap: { firstCreatedAt, days, opportunities, applications, interviewsHeld, offers, leads: [name] }, checklist: [{ name, done, viaClaude }], leads: [{ name, thanked, noThanksNeeded }], others: [{ id, company, title, stage, closesAs }], progress: { done, total } }`; with nothing accepted, `{ accepted: null, message: "No accepted offer yet." }` |
+| `update_wrap_up` | `opportunityId?`, then `item` with `done`, or `lead` with `thanked` or `noThanksNeeded` (names in any case; marking one of the two clears the other) | `{ item: { name, done } }`, `{ lead: { name, thanked } }` or `{ lead: { name, noThanksNeeded } }` |
 
-Errors: `VALIDATION_ERROR` ("Give either item with done, or lead with thanked", "Unknown
+Errors: `VALIDATION_ERROR` ("Give either item with done, or lead with thanked or noThanksNeeded", "Unknown
 checklist item: X. Items are …", "Unknown lead: X. Leads that helped are …"), `NOT_ACCEPTED`
 ("No accepted offer yet.", or "That opportunity isn't accepted. Accepted: …"), `CONFLICT`,
 `RATE_LIMITED`.

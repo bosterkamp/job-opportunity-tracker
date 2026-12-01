@@ -3,6 +3,16 @@
 Changes copied over from the private repo, newest first. Each update is a single commit and a
 release.
 
+## v1.3.6 (2026-12-01)
+
+### Changed
+
+- **Claude's tool descriptions:** `get_accepted_offer` says it lists every networking lead
+  (linked to an opportunity or not) and whether each was thanked or needs no thanks;
+  `update_wrap_up` marks any networking lead. Spec 003's tool contract gains `noThanksNeeded`.
+- **README:** new screenshots of the wrap-up checklist and of the overview's "Game complete"
+  trophy card.
+
 ## v1.3.5 (2026-12-01)
 
 ### Changed
