@@ -30,6 +30,12 @@ a separate, later feature.
   that decision with its date (greyed, with an Undo). It counts as done, and it and "Thanked"
   replace each other. Claude can set it too.
 
+### Session 2026-12-01
+
+- Q: Is getting the job a level, or the game? → A: The whole game. Each stage the search moves
+  through is a level; accepting an offer beats the game. The trophy card says "Game complete"
+  (not "Level complete"), and no celebration line speaks of finishing a single level.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The win moment (Priority: P1)
@@ -37,7 +43,7 @@ a separate, later feature.
 I've just accepted an offer. When I move the opportunity to Accepted, the app celebrates with me
 instead of quietly filing it away: a full-screen "You got the job!" with the company and the
 title, how long until I start, and a recap of the search that got me here. In the site's
-synthwave look it feels like finishing a level: the striped sun rises over the neon grid and
+synthwave look it feels like beating the whole game, not just a level: the striped sun rises over the neon grid and
 confetti falls.
 
 **Why this priority**: This is the moment the whole app works toward, and today it's the least

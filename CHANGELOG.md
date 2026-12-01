@@ -3,6 +3,15 @@
 Changes copied over from the private repo, newest first. Each update is a single commit and a
 release.
 
+## v1.3.5 (2026-12-01)
+
+### Changed
+
+- **Getting the job beats the game, not just a level:** each stage the search moves through is
+  a level, and accepting an offer beats the whole game. The trophy card says "Game complete"
+  (was "Level complete"), and three celebration lines change: "Game complete. You did it.",
+  "Every level cleared. You beat the game." and "Final boss defeated. Offer accepted."
+
 ## v1.3.4 (2026-12-01)
 
 ### Changed

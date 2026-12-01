@@ -98,6 +98,9 @@ describe('the trophy card', () => {
     renderApp('/');
 
     const card = await trophy();
+    // The whole game, not one level (owner, 2026-12-01).
+    expect(within(card).getByText('Game complete').tagName).toBe('P');
+    expect(card).not.toHaveTextContent(/level complete/i);
     expect(
       within(card).getByRole('link', { name: 'Staff Platform Engineer at Northwind Labs' }),
     ).toHaveAttribute('href', '/opportunities/won');

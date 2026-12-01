@@ -38,6 +38,15 @@ describe('the celebration lines', () => {
     }
   });
 
+  it('cheer beating the whole game, never finishing one level', () => {
+    // Each stage of the search is a level; the job is the game (owner, 2026-12-01).
+    expect(CELEBRATION_LINES).toContain('Game complete. You did it.');
+    expect(CELEBRATION_LINES).toContain('Every level cleared. You beat the game.');
+    for (const line of CELEBRATION_LINES) {
+      expect(line).not.toMatch(/level complete|leveled up/i);
+    }
+  });
+
   it('show every line once in each run of 20 plays', () => {
     for (const id of IDS) {
       for (const [from, to] of [

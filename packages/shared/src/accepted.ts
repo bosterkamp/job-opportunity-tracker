@@ -20,17 +20,18 @@ export const MAX_WRAP_UP_ITEMS = 20;
 export const MAX_WRAP_UP_ITEM_NAME = 100;
 
 // The fun lines under "You got the job!" (FR-007b): short, warm, game-flavoured, and naming no
-// real game or brand.
+// real game or brand. Getting the job is beating the whole game, not one level: each stage the
+// search moved through was a level (owner, 2026-12-01).
 export const CELEBRATION_LINES = [
-  'Level complete. You did it.',
+  'Game complete. You did it.',
   'Still employed. Still awesome.',
   'High score: one new job.',
   'Press start on day one.',
-  'Boss defeated. Offer accepted.',
+  'Final boss defeated. Offer accepted.',
   'Achievement unlocked: hired.',
   'Quest complete. Collect your reward.',
   'New game plus: the new job.',
-  'You leveled up your career.',
+  'Every level cleared. You beat the game.',
   'Victory lap, anyone?',
   'All those interviews paid off.',
   "Roll the credits. You're the star.",

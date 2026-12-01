@@ -83,10 +83,10 @@ worth your time. And when the offers come in, you can lay them side by side and 
   detail from 1 (worst) to 5 (best), or 0 when it isn't offered, and each offer gets an overall
   score, weighted by how much each detail matters to you. Every change to an offer is kept, and
   the board warns you when a respond-by date is close.
-- **The win, celebrated.** Accept an offer and you get a "level complete" celebration with a
-  recap of your search, a trophy card counting down to your start date, and a checklist to
-  wrap up: close the rest of your search in one step, thank the people who helped, and tick
-  off the start-date tasks.
+- **The win, celebrated.** Each stage is a level; accept an offer and you've beaten the game:
+  a celebration with a recap of your search, a trophy card counting down to your start date,
+  and a checklist to wrap up: close the rest of your search in one step, thank the people who
+  helped, and tick off the start-date tasks.
 
 ### A quick look
 

@@ -29,7 +29,7 @@ dialog opens straight away with the number it expects (saved count + 1) and its 
 corrects the number from the response; if the save fails, it still plays (edge case).
 
 `celebrationLine(opportunityId, n)` in shared picks from a fixed list of 20 short lines in the
-app's voice (such as "Level complete. You did it.", "Still employed. Still awesome.", "High
+app's voice (such as "Game complete. You did it.", "Still employed. Still awesome.", "High
 score: one new job.", "Press start on day one."). Plays come in runs of 20 (run `k = ⌊(n − 1) /
 20⌋`); each run is a shuffle of the 20 lines (Fisher–Yates with a small seeded generator, seeded
 from the opportunity's id and `k`), and play n shows place `(n − 1) mod 20` of its run. When a

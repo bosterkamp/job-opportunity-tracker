@@ -67,7 +67,7 @@ export function TrophyCard({ open, closed, today }: TrophyCardProps) {
     <section className={styles.card} aria-labelledby="trophy-heading">
       <div className={styles.sun} aria-hidden="true" />
       <div className={styles.body}>
-        <p className={styles.kicker}>Level complete</p>
+        <p className={styles.kicker}>Game complete</p>
         <h3 id="trophy-heading" className={styles.heading}>
           You got the job!
         </h3>
